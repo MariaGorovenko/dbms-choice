@@ -1,0 +1,66 @@
+"""SQLAlchemy adapter: analyze existing DataAsset metadata and persist an assessment."""
+from datetime import datetime, timezone
+from uuid import UUID
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from app.models import DataAsset, DataSource, DataScan, EcologyAssessment, EcologyRecommendation
+from app.ecology import AssetInfo, assess_assets
+
+
+def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
+                  monthly_cost_per_gb: float | None = None,
+                  annual_kwh_per_gb: float | None = None,
+                  initiated_by: UUID | None = None) -> dict:
+    """Creates an assessment for a registered source; does not crawl external data.
+
+    Caller must authorize access to the source BEFORE invoking this function.
+    """
+    source = db.get(DataSource, source_id)
+    if source is None:
+        raise ValueError('DataSource not found')
+    assets = db.scalars(select(DataAsset).where(DataAsset.source_id == source_id)
+                        .order_by(DataAsset.path_or_name)).all()
+    info = [AssetInfo(id=str(a.id), name=a.path_or_name, size_bytes=a.size_bytes,
+                      content_hash=a.content_hash, modified_at=a.modified_at_source,
+                      accessed_at=a.accessed_at_source) for a in assets]
+    result = assess_assets(info, stale_days=stale_days,
+                           monthly_cost_per_gb=monthly_cost_per_gb,
+                           annual_kwh_per_gb=annual_kwh_per_gb)
+    timestamp = datetime.now(timezone.utc)
+    scan = DataScan(source_id=source_id, initiated_by=initiated_by,
+                    scan_type='METADATA', status='completed',
+                    assets_found=result['assets_found'], total_size_bytes=result['total_size_bytes'],
+                    scan_details={'method': 'registered_metadata_snapshot', 'methodology': result['methodology']},
+                    completed_at=timestamp)
+    db.add(scan)
+    db.flush()
+    assessment = EcologyAssessment(
+        scan_id=scan.id, total_size_bytes=result['total_size_bytes'],
+        duplicate_size_bytes=result['duplicate_size_bytes'],
+        stale_size_bytes=result['stale_size_bytes'],
+        quality_score=result['quality_score'], ecology_score=result['ecology_score'],
+        estimated_cost=result['estimated_monthly_cost'],
+        estimated_energy_kwh=result['estimated_annual_energy_kwh'],
+        calculation_details={
+            'methodology': result['methodology'],
+            'potential_optimization_bytes': result['potential_optimization_bytes'],
+            'unknown_age_assets': result['unknown_age_assets'],
+            'cost_period': 'month', 'energy_period': 'year',
+            'monthly_cost_per_gb': monthly_cost_per_gb,
+            'annual_kwh_per_gb': annual_kwh_per_gb,
+            'snapshot': [{'id': a.id, 'name': a.name, 'size_bytes': a.size_bytes,
+                          'content_hash': a.content_hash,
+                          'modified_at': a.modified_at.isoformat() if a.modified_at else None,
+                          'accessed_at': a.accessed_at.isoformat() if a.accessed_at else None}
+                         for a in info]
+        })
+    db.add(assessment)
+    db.flush()
+    for item in result['recommendations']:
+        db.add(EcologyRecommendation(
+            assessment_id=assessment.id, asset_id=UUID(item['asset_id']),
+            recommendation_type=item['type'], description=item['description'],
+            estimated_savings_bytes=item['potential_bytes'], status='PROPOSED'))
+    source.last_scanned_at = timestamp
+    db.commit()
+    return {'scan_id': str(scan.id), 'assessment_id': str(assessment.id), **result}
