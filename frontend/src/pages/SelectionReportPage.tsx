@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Spin, Typography } from 'antd'
+import { Alert, Button, Card, Space, Spin, Typography } from 'antd'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { workflow, workflowError } from '../api/workflow'
@@ -14,7 +14,7 @@ export function SelectionReportPage() {
   if (query.isError) return <Alert type="error" showIcon title={workflowError(query.error)} action={<Button onClick={() => void query.refetch()}>Повторить</Button>} />
   const report = query.data?.last_report
   return <section className="page-stack">
-    <div><Typography.Title level={2}>Результат подбора</Typography.Title><Typography.Paragraph type="secondary">{query.data?.name || 'Информационная система'}</Typography.Paragraph><Link to={`/selection/${id}?step=5`}>Вернуться к подбору</Link></div>
+    <div><Typography.Title level={2}>Результат подбора</Typography.Title><Typography.Paragraph type="secondary">{query.data?.name || 'Информационная система'}</Typography.Paragraph><Space wrap><Link to={`/selection/${id}?step=5`}>Вернуться к подбору</Link><Link to={`/history?tab=history&draft=${encodeURIComponent(id)}`}>История расчётов</Link></Space></div>
     {!report ? <Alert type="info" showIcon title="Актуального отчёта нет" description="Выполните расчёт в мастере подбора. При изменении требований предыдущий отчёт перестаёт быть актуальным." /> : <>
       {catalog.isError && <Alert type="warning" showIcon title="Названия критериев недоступны" description="Используются сохранённые коды; результаты расчёта не изменены." action={<Button onClick={() => void catalog.refetch()}>Повторить</Button>}/>}
       <ReportView report={report} catalog={catalog.data?.criteria ?? []}/>

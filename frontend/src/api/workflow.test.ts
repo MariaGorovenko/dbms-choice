@@ -78,3 +78,22 @@ describe('workflow API', () => {
     expect(workflowError(await workflow.analyze('outer', 7).catch(error => error))).toContain('продолжить вручную')
   })
 })
+
+describe('history API', () => {
+  it('lists filtered selections and paginated history', async () => {
+    response([], c => { verify(`${root}/drafts`, 'get')(c); expect(c.params).toEqual({status:'completed',limit:21,offset:20}) })
+    await workflow.drafts(undefined, {status:'completed',limit:21,offset:20})
+    response([], c => { verify(`${root}/history`, 'get')(c); expect(c.params).toEqual({draft_id:'outer',limit:21}) })
+    await workflow.history(undefined, {draft_id:'outer',limit:21})
+  })
+  it('loads immutable report and counts', async () => {
+    response({id:'historic'}, verify(`${root}/history/historic`, 'get'))
+    expect((await workflow.historyDetail('historic')).id).toBe('historic')
+    response({drafts:2,completed:3,reports:4}, verify(`${root}/summary`, 'get'))
+    expect((await workflow.summary()).reports).toBe(4)
+  })
+  it('deletes with the exact revision in query parameters', async () => {
+    response({mode:'archived'}, c => {verify(route, 'delete')(c); expect(c.params).toEqual({expected_revision:7})})
+    expect((await workflow.remove('outer',7)).mode).toBe('archived')
+  })
+})

@@ -6,6 +6,8 @@ import { HomePage } from './pages/HomePage'
 import { StatusPage } from './pages/StatusPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { HistoryPage } from './pages/HistoryPage'
+import { HistoryReportPage } from './pages/HistoryReportPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { NewSelectionPage } from './pages/NewSelectionPage'
@@ -31,6 +33,8 @@ export default function App() {
             </Route>
             <Route element={<RequireAuth />}>
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="history" element={<HistoryPage />} />
+              <Route path="history/:evaluationId" element={<HistoryReportPage />} />
               <Route path="selection/new" element={<NewSelectionPage />} />
               <Route path="selection/:id" element={<SelectionWizardPage />} />
               <Route path="selection/:id/report" element={<SelectionReportPage />} />

@@ -99,10 +99,10 @@ function AIAnalysis({ report }: { report: Report }) {
   </div>
 }
 
-export function ReportView({ report, catalog }: { report: Report; catalog: readonly Criterion[] }) {
+export function ReportView({ report, catalog, historical = false }: { report: Report; catalog: readonly Criterion[]; historical?: boolean }) {
   const facts = report.facts
   return <div className="page-stack report-view">
-    <Alert showIcon type={facts.status === 'ranked_with_gaps' ? 'warning' : 'success'} title={facts.status === 'ranked_with_gaps' ? 'Расчёт сохранён, но имеются пробелы в данных' : 'Расчёт выполнен, отчёт сохранён в черновике'} description={facts.status === 'ranked_with_gaps' ? 'Проверьте вкладку «Данные» перед принятием решения.' : undefined}/>
+    <Alert showIcon type={facts.status === 'ranked_with_gaps' ? 'warning' : 'success'} title={facts.status === 'ranked_with_gaps' ? 'Расчёт сохранён, но имеются пробелы в данных' : historical ? 'Сохранённый исторический расчёт' : 'Расчёт выполнен, отчёт сохранён в черновике'} description={facts.status === 'ranked_with_gaps' ? 'Проверьте вкладку «Данные» перед принятием решения.' : undefined}/>
     <Tabs defaultActiveKey="overview" items={[
       { key:'overview', label:'Обзор', children:<Overview facts={facts} catalog={catalog}/> },
       { key:'comparison', label:'Сравнение', children:<Comparison facts={facts} catalog={catalog}/> },
@@ -110,6 +110,6 @@ export function ReportView({ report, catalog }: { report: Report; catalog: reado
       { key:'data', label:<Space><Database size={15}/>Данные</Space>, children:<DataQuality facts={facts} catalog={catalog}/> },
       { key:'ai', label:<span className="report-ai-label"><Sparkles size={16}/>ИИ-анализ</span>, children:<AIAnalysis report={report}/> },
     ]}/>
-    <div className="report-footer"><Info size={16}/><Text type="secondary">Отчёт отображает сохранённые результаты, а не пересчитывает рейтинг в браузере. Названия критериев загружаются из текущего каталога; числовые данные взяты из сохранённого отчёта. История отдельных расчётов будет добавлена на следующем этапе.</Text></div>
+    <div className="report-footer"><Info size={16}/><Text type="secondary">Отчёт отображает сохранённые результаты, а не пересчитывает рейтинг в браузере. {historical ? "Названия и значения взяты из исторического снимка; при отсутствии сохранённых названий показаны коды." : "Названия критериев загружаются из текущего каталога; числовые данные взяты из сохранённого отчёта."}</Text></div>
   </div>
 }

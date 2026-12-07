@@ -1,16 +1,17 @@
 """Authenticated orchestration of LLM requirements and deterministic DBMS ranking."""
 from __future__ import annotations
 from copy import deepcopy
+from datetime import datetime, timezone
 from typing import Literal
 import math
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.auth import get_db, get_current_user
 from app.requirement_drafts import new_draft, set_answer, confirm_answer, set_context
-from app.requirement_drafts_store import RequirementDraftRecord, load_draft, save_draft
+from app.requirement_drafts_store import RequirementDraftRecord, WorkflowEvaluation, append_evaluation, load_draft, save_draft
 from app.requirements_ai import analyze_draft, catalog_from_db, CONTEXT_BY_CODE, _valid_value
 from app.requirements_ranking import (Decision, RankingNotReady, evaluate_from_db,
                                       catalog_and_candidates_from_db, evaluate_confirmed_draft, _confirmed)
@@ -83,7 +84,7 @@ def _load(db, user, draft_id: str) -> dict:
     except LookupError: raise HTTPException(404, 'Draft not found') from None
 
 
-def _update(db, user, draft_id: str, original: dict, updated: dict, revision: int) -> dict:
+def _update(db, user, draft_id: str, original: dict, updated: dict, revision: int, *, ranking: dict | None = None) -> dict:
     if original['revision'] != revision:
         raise HTTPException(409, 'Draft revision conflict')
     if updated['revision'] <= revision:
@@ -91,6 +92,8 @@ def _update(db, user, draft_id: str, original: dict, updated: dict, revision: in
         updated['revision'] = revision + 1
     try:
         save_draft(db, user_id=user.id, record_id=_uuid(draft_id), draft=updated, expected_revision=revision)
+        if ranking is not None:
+            append_evaluation(db, draft_id=_uuid(draft_id), draft=updated, ranking=ranking)
         db.commit()
     except LookupError:
         db.rollback()
@@ -147,9 +150,14 @@ def templates(db: Session = Depends(get_db), user=Depends(get_current_user)):
 
 @router.get('/drafts')
 def list_drafts(db: Session = Depends(get_db), user=Depends(get_current_user),
-                limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
-    rows = db.scalars(select(RequirementDraftRecord).where(RequirementDraftRecord.user_id == user.id)
-                      .order_by(RequirementDraftRecord.updated_at.desc(), RequirementDraftRecord.id)
+                limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                status: Literal['draft', 'completed'] | None = None):
+    stmt = select(RequirementDraftRecord).where(RequirementDraftRecord.user_id == user.id,
+                                             RequirementDraftRecord.archived_at.is_(None))
+    if status is not None:
+        stmt = stmt.where(RequirementDraftRecord.state.has_key('last_report') if status == 'completed'
+                          else ~RequirementDraftRecord.state.has_key('last_report'))
+    rows = db.scalars(stmt.order_by(RequirementDraftRecord.updated_at.desc(), RequirementDraftRecord.id)
                       .offset(offset).limit(limit)).all()
     return [{'id': str(row.id), 'name': _name(row.state), 'description': row.state['description'],
              'template_id': row.state.get('template_id'), 'scenario_type': row.state.get('scenario_type'),
@@ -324,5 +332,81 @@ def run(draft_id: str, body: RunBody, db: Session = Depends(get_db), user=Depend
         report['commentary_status'] = 'unavailable'
     updated = deepcopy(draft)
     updated['last_report'] = report
-    updated = _update(db, user, draft_id, draft, updated, body.expected_revision)
+    updated = _update(db, user, draft_id, draft, updated, body.expected_revision, ranking=ranking)
     return {'report': report, 'revision': updated['revision']}
+
+
+@router.delete('/drafts/{draft_id}')
+def remove_draft(draft_id: str, expected_revision: int = Query(ge=0),
+                 db: Session = Depends(get_db), user=Depends(get_current_user)):
+    # Same row lock as save_draft: concurrent edits/calculations cannot race deletion.
+    record = db.scalar(select(RequirementDraftRecord).where(
+        RequirementDraftRecord.id == _uuid(draft_id), RequirementDraftRecord.user_id == user.id,
+        RequirementDraftRecord.archived_at.is_(None)).with_for_update().execution_options(populate_existing=True))
+    if record is None:
+        raise HTTPException(404, 'Draft not found')
+    if record.revision != expected_revision:
+        raise HTTPException(409, 'Draft revision conflict')
+    has_history = db.scalar(select(WorkflowEvaluation.id).where(WorkflowEvaluation.draft_id == record.id).limit(1)) is not None
+    if has_history or record.state.get('last_report'):
+        record.archived_at = datetime.now(timezone.utc)
+        record.revision += 1
+        record.state = {**record.state, 'revision': record.revision}
+        record.updated_at = record.archived_at
+        mode = 'archived'
+    else:
+        db.delete(record)
+        mode = 'deleted'
+    db.commit()
+    return {'mode': mode}
+
+
+def _history_query(user):
+    return select(WorkflowEvaluation, RequirementDraftRecord).join(
+        RequirementDraftRecord, RequirementDraftRecord.id == WorkflowEvaluation.draft_id
+    ).where(RequirementDraftRecord.user_id == user.id)
+
+
+def _history_summary(record, draft):
+    snapshot = record.snapshot
+    state = snapshot['draft']
+    facts = snapshot['report']['facts']
+    eligible = [c for c in facts['candidates'] if c['eligible']]
+    return {'id': str(record.id), 'draft_id': str(record.draft_id), 'revision': record.revision,
+            'created_at': record.created_at, 'name': _name(state), 'scenario_type': state.get('scenario_type'),
+            'archived': draft.archived_at is not None, 'recovered': snapshot['recovered'],
+            'status': facts['status'], 'eligible_count': len(eligible),
+            'candidate_count': len(facts['candidates']), 'commentary_status': snapshot['report']['commentary_status']}
+
+
+@router.get('/history')
+def list_history(db: Session = Depends(get_db), user=Depends(get_current_user),
+                 limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0),
+                 draft_id: UUID | None = None):
+    stmt = _history_query(user)
+    if draft_id is not None:
+        stmt = stmt.where(WorkflowEvaluation.draft_id == draft_id)
+    rows = db.execute(stmt.order_by(WorkflowEvaluation.created_at.desc(), WorkflowEvaluation.id.desc())
+                      .offset(offset).limit(limit)).all()
+    return [_history_summary(record, draft) for record, draft in rows]
+
+
+@router.get('/history/{evaluation_id}')
+def get_history(evaluation_id: UUID, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    row = db.execute(_history_query(user).where(WorkflowEvaluation.id == evaluation_id)).first()
+    if row is None:
+        raise HTTPException(404, 'Evaluation not found')
+    record, draft = row
+    return {**_history_summary(record, draft), 'snapshot': record.snapshot}
+
+
+@router.get('/summary')
+def selection_summary(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    active = RequirementDraftRecord.archived_at.is_(None)
+    owner = RequirementDraftRecord.user_id == user.id
+    report = RequirementDraftRecord.state.has_key('last_report')
+    counts = db.execute(select(func.count().filter(active & ~report), func.count().filter(active & report))
+                        .select_from(RequirementDraftRecord).where(owner)).one()
+    history_count = db.scalar(select(func.count()).select_from(WorkflowEvaluation).join(
+        RequirementDraftRecord, RequirementDraftRecord.id == WorkflowEvaluation.draft_id).where(owner))
+    return {'drafts': counts[0], 'completed': counts[1], 'reports': history_count}

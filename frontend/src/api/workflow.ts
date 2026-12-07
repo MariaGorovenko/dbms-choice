@@ -11,7 +11,7 @@ export type Criterion = { code: string; name: string; category: string | null; d
 export type ContextQuestion = { code: string; question: string; example: string }
 export type Catalog = { criteria: Criterion[]; context_questions: ContextQuestion[] }
 export type Template = { id: string; name: string; description: string | null; scenario_type: string }
-export type DraftSummary = { id: string; name: string; description: string; revision: number; status: 'draft' | 'completed'; confirmed_count: number; updated_at: string }
+export type DraftSummary = { id: string; name: string; description: string; revision: number; status: 'draft' | 'completed'; confirmed_count: number; updated_at: string; created_at: string }
 export type Coverage = { known: number; total: number; missing: number; complete: boolean }
 export type ReportRequirement = { code: string; target: string; weight: string; mandatory: boolean; direction: Criterion['direction']; value_type: Criterion['value_type'] }
 export type CriterionDetail = { target: string; actual: string | null; matched: boolean; mandatory: boolean; normalized_score: string; weighted_contribution: string }
@@ -23,13 +23,21 @@ export type Report = { facts: ReportFacts; commentary_status: 'generated' | 'not
 export type Draft = { id: string; name?: string; description: string; revision: number; template_id?: string; scenario_type?: string; answers: Record<string, Answer>; context: Record<string, { value: Value | null; source: Source }>; questions: { code: string | null; text: string }[]; decision_policy?: Policy; last_report?: Report }
 export type Readiness = { revision: number; ready: boolean; blockers: string[]; warnings: string[]; confirmed_count: number; mandatory_count: number; missing_policy: string[]; coverage: Record<string, Coverage>; matrix: { code: string; available: Record<string, boolean> }[]; candidates: { id: string; name: string }[] }
 export type DraftInput = { name: string; description: string; template_id?: string }
+export type HistorySummary = { id: string; draft_id: string; revision: number; created_at: string; name: string; scenario_type: string | null; archived: boolean; recovered: boolean; status: ReportFacts['status']; eligible_count: number; candidate_count: number; commentary_status: Report['commentary_status'] }
+export type SnapshotCriterion = Pick<Criterion, 'code' | 'name' | 'category' | 'description' | 'value_type' | 'direction' | 'unit'>
+export type HistoryDetail = HistorySummary & { snapshot: { draft: Omit<Draft, 'last_report'>; report: Report; catalog: SnapshotCriterion[]; sources: { candidate_id: string; code: string; source_url: string | null; measured_at: string | null }[]; recovered: boolean; algorithm_version: string } }
+export type SelectionSummary = { drafts: number; completed: number; reports: number }
 const root = '/requirements-workflow'
 const path = (id: string) => `${root}/drafts/${encodeURIComponent(id)}`
 const slow = { timeout: 300_000 }
 export const workflow = {
   catalog: async (signal?: AbortSignal) => (await api.get<Catalog>(`${root}/catalog`, { signal })).data,
   templates: async (signal?: AbortSignal) => (await api.get<Template[]>(`${root}/templates`, { signal })).data,
-  drafts: async (signal?: AbortSignal) => (await api.get<DraftSummary[]>(`${root}/drafts`, { signal })).data,
+  drafts: async (signal?: AbortSignal, params?: { limit?: number; offset?: number; status?: DraftSummary['status'] }) => (await api.get<DraftSummary[]>(`${root}/drafts`, { signal, params })).data,
+  summary: async (signal?: AbortSignal) => (await api.get<SelectionSummary>(`${root}/summary`, { signal })).data,
+  history: async (signal?: AbortSignal, params?: { limit?: number; offset?: number; draft_id?: string }) => (await api.get<HistorySummary[]>(`${root}/history`, { signal, params })).data,
+  historyDetail: async (id: string, signal?: AbortSignal) => (await api.get<HistoryDetail>(`${root}/history/${encodeURIComponent(id)}`, { signal })).data,
+  remove: async (id: string, revision: number) => (await api.delete<{ mode: 'deleted' | 'archived' }>(path(id), { params: { expected_revision: revision } })).data,
   create: async (body: DraftInput) => (await api.post<{ id: string; draft: Draft }>(`${root}/drafts`, body)).data,
   get: async (id: string, signal?: AbortSignal) => (await api.get<Draft>(path(id), { signal })).data,
   patch: async (id: string, revision: number, body: Pick<DraftInput, 'name' | 'description'>) => (await api.patch<Draft>(path(id), { ...body, expected_revision: revision })).data,
@@ -46,7 +54,7 @@ export function workflowError(error: unknown): string {
     const detail: unknown = error.response?.data?.detail
     if (status === 409) return 'Черновик изменился в другой вкладке. Проверьте актуальные данные перед повтором.'
     if (status === 503) return 'GigaChat недоступна. Можно продолжить вручную или повторить анализ.'
-    if (status === 404) return 'Черновик или шаблон не найден либо недоступен.'
+    if (status === 404) return 'Подбор, отчёт или шаблон не найден либо недоступен.'
     if (status === 403) return 'Недостаточно прав.'
     if (status === 422) return typeof detail === 'string' ? detail : 'Проверьте заполненные значения и настройки.'
     if (!error.response) return 'Ответ сервера не получен. Операция могла сохраниться; проверьте актуальное состояние.'

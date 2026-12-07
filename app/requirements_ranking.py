@@ -124,7 +124,8 @@ def catalog_and_candidates_from_db(db) -> tuple[dict[str, dict], list[Candidate]
     from app.models import Criterion, DBMS, DBMSCriterion
     criteria = db.scalars(select(Criterion)).all()
     catalog = {c.code: {'value_type': c.value_type, 'direction': c.direction,
-                        'is_active': c.is_active, 'unit': c.unit} for c in criteria}
+                        'is_active': c.is_active, 'unit': c.unit, 'code': c.code, 'name': c.name,
+                        'category': c.category, 'description': c.description, 'sources': []} for c in criteria}
     active = db.scalars(select(DBMS).where(DBMS.is_active.is_(True)).order_by(DBMS.name)).all()
     by_id = {item.id: {} for item in active}
     for item, criterion in db.execute(select(DBMSCriterion, Criterion).join(
@@ -133,9 +134,17 @@ def catalog_and_candidates_from_db(db) -> tuple[dict[str, dict], list[Candidate]
             continue
         field = {'numeric':'value_numeric', 'boolean':'value_bool', 'text':'value_text'}[criterion.value_type]
         by_id[item.dbms_id][criterion.code] = getattr(item, field)
+        catalog[criterion.code]['sources'].append({'candidate_id': str(item.dbms_id), 'code': criterion.code,
+            'source_url': item.source_url, 'measured_at': item.measured_at.isoformat() if item.measured_at else None})
     return catalog, [Candidate(c.name, by_id[c.id], str(c.id)) for c in active]
 
 
 def evaluate_from_db(db, draft: dict, decisions: dict[str, Decision]) -> dict:
     catalog, candidates = catalog_and_candidates_from_db(db)
-    return evaluate_confirmed_draft(draft, catalog, decisions, candidates)
+    result = evaluate_confirmed_draft(draft, catalog, decisions, candidates)
+    codes = {r.code for r in result['requirements']}
+    result['catalog_snapshot'] = [{k: v for k, v in spec.items() if k != 'sources'}
+                                  for code, spec in catalog.items() if code in codes]
+    result['source_snapshot'] = [source for code, spec in catalog.items() if code in codes
+                                for source in spec.get('sources', [])]
+    return result

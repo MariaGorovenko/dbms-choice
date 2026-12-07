@@ -10,7 +10,7 @@ export function NewSelectionPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const templates = useQuery({ queryKey: ['workflow', user?.id, 'templates'], queryFn: ({ signal }) => workflow.templates(signal) })
-  const drafts = useQuery({ queryKey: ['workflow', user?.id, 'drafts'], queryFn: ({ signal }) => workflow.drafts(signal), refetchOnMount: 'always' })
+  const drafts = useQuery({ queryKey: ['workflow', user?.id, 'drafts', 'recent'], queryFn: ({ signal }) => workflow.drafts(signal, { limit: 5 }), refetchOnMount: 'always' })
   const [selected, setSelected] = useState('custom')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -52,7 +52,7 @@ export function NewSelectionPage() {
         <div><Button type="primary" loading={busy} disabled={!valid} onClick={() => void create()}>Создать черновик и продолжить</Button></div>
       </div>
     </Card>
-    <Card title="Продолжить существующий подбор">
+    <Card title="Продолжить существующий подбор" extra={<Link to="/history">Все подборы</Link>}>
       {drafts.isPending && <Spin />}
       {drafts.isError && <Alert type="warning" title="Не удалось загрузить черновики" action={<Button onClick={() => void drafts.refetch()}>Повторить</Button>} />}
       {drafts.data?.length === 0 && <Typography.Text type="secondary">Черновиков пока нет.</Typography.Text>}
