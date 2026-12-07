@@ -34,3 +34,7 @@ until logout, expiry (401 from the API), or the end of the browser tab session.
 The server continues to enforce permissions; the frontend guard is only a UI layer.
 The dashboard and admin page are scaffolds: workflow/history/catalog operations
 will be implemented in later tasks. No new npm dependencies or backend changes.
+
+## Мастер подбора (задача 4)
+
+После входа откройте `/selection/new`: пять шаблонов загружаются из API, можно создать свой сценарий или продолжить сохранённый черновик. Пять шагов доступны по `/selection/:id?step=1` … `step=5`. URL содержит внешний ID записи, а не внутренний `draft.id`. Значения требований, контекста и политики сохраняются явно. При конфликте версии клиент загружает актуальный черновик и предлагает явно повторить конфликтующее изменение; расчёт и анализ автоматически не повторяются. В ручном режиме пропустите анализ и снимите отметку GigaChat на последнем шаге. Последний сохранённый результат доступен по `/selection/:id/report`; полный отчёт будет реализован на задаче 5, история снимков — на задаче 6.

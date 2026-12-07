@@ -22,7 +22,7 @@ export function DashboardPage() {
         <Icon size={24} className="feature-icon" />
         <Typography.Title level={4}>{title}</Typography.Title>
         <Typography.Paragraph type="secondary">{description}</Typography.Paragraph>
-        <Typography.Text type="secondary">В разработке</Typography.Text>
+        {title === 'Новый подбор' ? <Button type="primary" onClick={() => navigate('/selection/new')}>Начать подбор</Button> : title === 'Мои подборы' ? <Button onClick={() => navigate('/selection/new')}>Продолжить подбор</Button> : <Typography.Text type="secondary">В разработке</Typography.Text>}
       </Card>)}
     </div>
   </section>

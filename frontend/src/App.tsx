@@ -8,6 +8,9 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { NewSelectionPage } from './pages/NewSelectionPage'
+import { SelectionWizardPage } from './pages/SelectionWizardPage'
+import { SelectionReportPage } from './pages/SelectionReportPage'
 import { AdminPage } from './pages/AdminPage'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { GuestOnly, RequireAdmin, RequireAuth } from './features/auth/guards'
@@ -28,6 +31,9 @@ export default function App() {
             </Route>
             <Route element={<RequireAuth />}>
               <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="selection/new" element={<NewSelectionPage />} />
+              <Route path="selection/:id" element={<SelectionWizardPage />} />
+              <Route path="selection/:id/report" element={<SelectionReportPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route element={<RequireAdmin />}>
                 <Route path="admin" element={<AdminPage />} />
