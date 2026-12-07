@@ -76,3 +76,33 @@ body { margin: 0; min-width: 320px; }
 .value-known { color: #15803d; }
 .value-missing { color: #b45309; }
 @media (max-width: 900px) { .requirement-row, .scenario-grid { grid-template-columns: 1fr; } .wizard-footer { flex-wrap: wrap; } }
+
+/* Saved selection report */
+.report-view, .report-view .ant-tabs, .report-view .ant-tabs-content-holder { min-width: 0; }
+.report-stat .ant-card-body { display: grid; gap: 6px; }
+.report-stat strong { color: #182c46; font-size: 25px; font-variant-numeric: tabular-nums; }
+.report-leader .ant-typography { margin-bottom: 8px; }
+.report-chart { display: grid; gap: 12px; margin: 4px 0 24px; }
+.report-axis, .report-chart-row { display: grid; grid-template-columns: minmax(90px, 140px) minmax(80px, 1fr) minmax(70px, 100px); align-items: center; gap: 12px; }
+.report-axis > div { display: flex; justify-content: space-between; color: #64748b; font-size: 11px; }
+.report-chart-row { font-variant-numeric: tabular-nums; }
+.report-bar { width: 100%; height: 10px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+.report-bar span { height: 100%; display: block; border-radius: 4px; }
+.report-chart .report-bar { height: 18px; }
+.report-alert { margin: 12px 0; }
+.report-table td, .report-table th, .report-matrix td, .report-matrix th { vertical-align: top; }
+.report-matrix th { min-width: 128px; }
+.report-matrix td > div, .report-matrix th > div { margin-bottom: 6px; }
+.report-matrix .ant-tag, .report-table .ant-tag { margin-inline-end: 0; }
+.report-muted { font-size: 12px; font-weight: 400; color: #64748b; }
+.report-excluded { display: grid; grid-template-columns: minmax(90px, 140px) 1fr; gap: 12px; padding: 12px 0; }
+.report-excluded + .report-excluded { border-top: 1px solid #e2e8f0; }
+.report-formula { font-size: 20px; color: #182c46; margin-bottom: 16px; overflow-wrap: anywhere; }
+.report-ai-label { display: inline-flex; align-items: center; gap: 6px; color: #6d28d9; }
+.report-ai-notice { border-color: #ddd6fe; background: #f5f3ff; }
+.report-two-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.report-list { padding-left: 20px; margin-top: 8px; }
+.report-list li { margin-bottom: 7px; overflow-wrap: anywhere; }
+.report-footer { display: flex; align-items: flex-start; gap: 8px; }
+.report-footer svg { flex-shrink: 0; color: #64748b; margin-top: 3px; }
+@media (max-width: 650px) { .report-two-columns { grid-template-columns: 1fr; } .report-axis, .report-chart-row { grid-template-columns: minmax(70px, 94px) minmax(55px, 1fr) minmax(48px, 66px); gap: 6px; font-size: 12px; } .report-excluded { grid-template-columns: 1fr; } }
