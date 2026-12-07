@@ -133,3 +133,14 @@ body { margin: 0; min-width: 320px; font-size: 16px; }
 .catalog-fieldset > label:not(.ant-checkbox-wrapper) { display: grid; gap: 6px; }
 .catalog-fieldset .ant-select { width: 100%; }
 @media (max-width: 650px) { .catalog-metrics strong { font-size: 18px; } .catalog-metrics > div { padding: 8px; } }
+
+/* Keep wide tables within their scroll container on narrow screens. */
+.content-inner, .page-stack, .page-stack > *, .wizard-table-wrap { min-width: 0; }
+.wizard-table-wrap { max-width: 100%; }
+@media (max-width: 650px) {
+  .wizard-stats, .catalog-metrics { grid-template-columns: 1fr; }
+  .draft-list-row, .header-account { flex-wrap: wrap; }
+  .account-link span { max-width: 180px; }
+  .sidebar .nav-link { padding: 8px 10px; }
+  .catalog-toolbar .ant-input-search { min-width: 0; flex-basis: 100%; }
+}

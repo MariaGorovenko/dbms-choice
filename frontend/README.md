@@ -5,7 +5,7 @@
 Generate the lockfile once; commit it together with package.json:
 
 ```bash
-docker run --rm -v "$PWD/frontend:/frontend" -w /frontend node:22-bookworm-slim npm install --package-lock-only --no-audit --no-fund
+docker run --rm -v "$PWD/frontend:/frontend" -w /frontend node:22-bookworm-slim npx --yes npm@11 install --package-lock-only --no-audit --no-fund
 docker compose up -d --build frontend
 curl -fsS http://localhost:3000/api/health
 ```
@@ -23,7 +23,7 @@ npm run dev
 
 Open http://localhost:5173. For checks use `npm test` and `npm run build`.
 
-Requests to `/api/*` are proxied to FastAPI with the prefix removed. No database or GigaChat credentials are required on the client. Authentication and the actual selection workflow are intentionally not implemented in task 1.
+Requests to `/api/*` are proxied to FastAPI with the prefix removed. No database or GigaChat credentials are required on the client. The application includes authentication, selection workflow, reports, history and catalog administration.
 
 ### Authentication (task 2)
 
@@ -32,8 +32,7 @@ Registration creates an analyst; login sends form-encoded credentials; `/auth/me
 validates the session and determines the role. The JWT is retained in sessionStorage
 until logout, expiry (401 from the API), or the end of the browser tab session.
 The server continues to enforce permissions; the frontend guard is only a UI layer.
-The dashboard and admin page are scaffolds: workflow/history/catalog operations
-will be implemented in later tasks. No new npm dependencies or backend changes.
+The dashboard and administrative pages are implemented in tasks 6 and 7.
 
 ## Мастер подбора (задача 4)
 
@@ -53,3 +52,7 @@ will be implemented in later tasks. No new npm dependencies or backend changes.
 - `/admin`, `/admin/dbms`, `/admin/criteria`, `/admin/values`: управление СУБД, критериями и матрицей характеристик (роль admin).
 - СУБД и критерии деактивируются вместо физического удаления. Код, тип, направление и единица существующего критерия защищены от изменения через интерфейс; для новой семантики создаётся новый критерий. Значения можно добавлять, изменять и удалять отдельно. Отсутствие записи не равно false или 0.
 - Источники и даты необязательны по действующему API; матрица позволяет выявлять пропуски и значения без источника. Заполнение и научная верификация каталога выполняются отдельно.
+
+## Сквозные проверки (задача 8)
+
+См. `../docs/acceptance.md`. Автоматические браузерные проверки запускаются отдельно от обычной сборки.

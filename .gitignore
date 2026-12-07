@@ -53,3 +53,6 @@ frontend/coverage/
 frontend/playwright-report/
 frontend/test-results/
 *.tsbuildinfo
+
+# Isolated browser-test environment
+.venv-e2e/

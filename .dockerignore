@@ -7,3 +7,5 @@ __pycache__
 
 # Frontend has its own Docker build context.
 frontend/
+
+.venv-e2e/
