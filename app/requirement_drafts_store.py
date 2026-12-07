@@ -27,7 +27,7 @@ def save_draft(db: Session, *, user_id: UUID, draft: dict, record_id: UUID | Non
         db.add(record)
     else:
         record = db.scalar(select(RequirementDraftRecord).where(
-            RequirementDraftRecord.id == record_id, RequirementDraftRecord.user_id == user_id).with_for_update())
+            RequirementDraftRecord.id == record_id, RequirementDraftRecord.user_id == user_id).with_for_update().execution_options(populate_existing=True))
         if record is None:
             raise LookupError('draft not found for user')
         if expected_revision is None or record.revision != expected_revision:

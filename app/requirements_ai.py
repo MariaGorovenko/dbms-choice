@@ -26,6 +26,7 @@ def catalog_from_db(db) -> dict[str, dict]:
         r.code: {
             'code': r.code,
             'name': r.name,
+            'category': getattr(r, 'category', None),
             'description': r.description or '',
             'value_type': r.value_type,
             'direction': r.direction,

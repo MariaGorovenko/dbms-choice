@@ -67,8 +67,20 @@ def prepare_requirements(draft: dict, catalog: dict[str, dict], decisions: dict[
             weight = number(choice.weight)
         except ValueError:
             raise RankingNotReady(f'Некорректный вес: {code}') from None
+        if not 0 < weight <= 1000:
+            raise RankingNotReady(f'Вес вне диапазона (0, 1000]: {code}')
         requirements.append(Requirement(code, spec['value_type'], spec['direction'],
                                         values[code], weight, choice.mandatory))
+    # The workflow accepts relative weights (e.g. 1–10); the core expects [0,1].
+    # Scaling by the maximum keeps the ratios without changing the core algorithm.
+    scale = max(r.weight for r in requirements)
+    if scale > 1:
+        # Divide by a power of ten to preserve decimal ratios exactly.
+        scale = Decimal(10) ** scale.adjusted()
+        if max(r.weight for r in requirements) > scale:
+            scale *= 10
+        requirements = [Requirement(r.code, r.value_type, r.direction, r.target,
+                                    r.weight / scale, r.mandatory) for r in requirements]
     try:
         validate_requirements(requirements)
     except ValueError as exc:

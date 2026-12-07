@@ -122,3 +122,51 @@ def test_ecology_rejects_naive_dates_and_invalid_cost(ctx):
                 'modified_at_source': '2025-01-01T00:00:00'}, headers=owner)
     assert r.status_code == 422
     assert api.post(f'/ecology/sources/{sid}/assessments', json={'monthly_cost_per_gb': -1}, headers=owner).status_code == 422
+
+
+def test_workflow_draft_persistence_and_ownership(ctx):
+    """Real PostgreSQL round-trip; the fixture rolls back all created rows."""
+    api, session, (owner, outsider, admin) = ctx
+    from app.models import SystemProfile, ProfileRequirement, Criterion
+    from sqlalchemy import select
+    code = 'workflow_' + uuid.uuid4().hex[:12]
+    r = api.post('/criteria', json={'code': code, 'name': 'Workflow capability', 'category': 'functional',
+                                    'description': 'Test', 'value_type': 'boolean', 'direction': 'MAX'}, headers=admin)
+    assert r.status_code == 201, r.text
+    criterion = session.scalar(select(Criterion).where(Criterion.code == code))
+    template = SystemProfile(name='Workflow template ' + code, description='Test system',
+                             scenario_type='test', is_template=True)
+    session.add(template)
+    session.flush()
+    session.add(ProfileRequirement(profile_id=template.id, criterion_id=criterion.id,
+                                   target_bool=True, weight=1, is_mandatory=True))
+    session.commit()
+    prefix = '/requirements-workflow'
+    r = api.post(prefix + '/drafts', json={'template_id': str(template.id)}, headers=owner)
+    assert r.status_code == 201, r.text
+    data = r.json()
+    path = prefix + '/drafts/' + data['id']
+    assert data['draft']['answers'][code]['source'] == 'template'
+    assert data['draft']['answers'][code]['status'] == 'inferred'
+    assert api.get(path, headers=outsider).status_code == 404
+    assert api.get(path, headers=admin).status_code == 404
+    assert api.get(path).status_code == 401
+    assert data['id'] not in [row['id'] for row in api.get(prefix + '/drafts', headers=outsider).json()]
+    assert data['id'] in [row['id'] for row in api.get(prefix + '/drafts', headers=owner).json()]
+    rev = data['draft']['revision']
+    r = api.post(path + '/answers', json={'expected_revision': rev, 'code': code, 'value': True}, headers=owner)
+    assert r.status_code == 200, r.text
+    assert api.patch(path, json={'expected_revision': rev, 'name': 'stale'}, headers=owner).status_code == 409
+    rev = r.json()['revision']
+    r = api.put(path + '/policy', json={'expected_revision': rev, 'decisions': {code: {'weight': 7, 'mandatory': True}}}, headers=owner)
+    assert r.status_code == 200, r.text
+    rev = r.json()['revision']
+    r = api.put(path + '/context', json={'expected_revision': rev, 'code': 'peak_users', 'value': 20}, headers=owner)
+    assert r.status_code == 200, r.text
+    ready = api.get(path + '/readiness', headers=owner).json()
+    assert not ready['ready'] and ready['coverage'][code]['known'] == 0
+    session.expire_all()
+    restored = api.get(path, headers=owner).json()
+    assert restored['revision'] == r.json()['revision']
+    assert restored['answers'][code]['status'] == 'confirmed'
+    assert restored['context']['peak_users']['value'] == 20

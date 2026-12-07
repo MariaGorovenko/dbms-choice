@@ -66,3 +66,11 @@ def test_inactive_criterion_rejected():
     cat = {**CAT, 'sql': {**CAT['sql'], 'is_active': False}}
     with pytest.raises(RankingNotReady, match='Неактивный'):
         prepare_requirements(draft(), cat, {'sql': Decision(1, True)})
+
+
+def test_relative_ui_weights_preserve_ranking():
+    d = set_answer(draft(), 'cost', status='confirmed', value=45)
+    relative = evaluate_confirmed_draft(d, CAT, {'sql': Decision(7, True), 'cost': Decision(3, False)}, CANDS)
+    original = evaluate_confirmed_draft(d, CAT, {'sql': Decision(Decimal('.7'), True), 'cost': Decision(Decimal('.3'), False)}, CANDS)
+    assert relative['results'] == original['results']
+    assert [r.weight for r in relative['requirements']] == [r.weight for r in original['requirements']]
