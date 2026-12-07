@@ -10,6 +10,7 @@ export const appTheme: ThemeConfig = {
     colorText: '#182C46',
     colorTextSecondary: '#64748B',
     borderRadius: 8,
+    fontSize: 16,
     fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
   },
 }
