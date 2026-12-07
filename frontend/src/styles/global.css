@@ -1,0 +1,36 @@
+:root { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #182c46; background: #f5f7fa; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+.app-layout { min-height: 100vh; display: flex; flex-direction: row; }
+.sidebar { width: 248px; flex: 0 0 248px; background: #182c46; padding: 28px 16px; color: white; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; font-size: 20px; font-weight: 700; color: white; text-decoration: none; margin-bottom: 44px; }
+.brand:hover { color: #bfdbfe; }
+.sidebar nav { display: grid; gap: 8px; }
+.nav-link { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 8px; color: #cbd5e1; text-decoration: none; }
+.nav-link.active, .nav-link:hover { color: white; background: #304b6d; }
+.nav-link:focus-visible, .brand:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
+.app-header { background: #fff; border-bottom: 1px solid #e2e8f0; color: #475569; line-height: 1.4; height: auto; min-height: 64px; padding: 18px 32px; display: flex; align-items: center; }
+.app-content { padding: 32px; }
+.content-inner { max-width: 1160px; margin: 0 auto; }
+.page-stack { display: grid; gap: 20px; }
+.page-stack > .ant-typography { margin: 0; }
+.hero { background: #eaf1fc; border: 1px solid #dbe6f7; border-radius: 16px; padding: clamp(24px, 5vw, 56px); }
+.eyebrow { display: block; color: #2563eb; font-size: 13px; font-weight: 600; margin-bottom: 16px; }
+.hero-copy { max-width: 660px; font-size: 17px; color: #475569; }
+.feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.feature-icon { color: #2563eb; margin-bottom: 12px; }
+.feature-grid .ant-card:last-child .feature-icon { color: #7c3aed; }
+.service-list { display: grid; gap: 8px; }
+.service-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+.service-row:last-child { border-bottom: none; }
+.service-row .ant-tag { margin-inline-end: 0; }
+.loading-space { min-height: 100px; }
+@media (max-width: 950px) { .feature-grid { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .app-layout { flex-direction: column; }
+  .sidebar { width: 100%; flex: 0 0 auto; padding: 16px; }
+  .brand { margin-bottom: 16px; }
+  .sidebar nav { display: flex; flex-wrap: wrap; }
+  .app-header { padding: 16px; }
+  .app-content { padding: 16px; }
+}

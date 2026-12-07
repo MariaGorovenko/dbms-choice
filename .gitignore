@@ -47,3 +47,9 @@ certs/combined-ca.pem
 # Temporary files
 *.zip
 *.tmp
+# Frontend dependencies and generated artifacts
+node_modules/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+*.tsbuildinfo
