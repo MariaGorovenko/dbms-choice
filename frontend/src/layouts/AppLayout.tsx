@@ -16,6 +16,7 @@ export function AppLayout() {
             <NavLink to="/dashboard" className="nav-link"><LayoutDashboard size={19} /> Личный кабинет</NavLink>
             <NavLink to="/selection/new" className="nav-link"><FilePlus2 size={19} /> Новый подбор</NavLink>
             <NavLink to="/history" className="nav-link"><History size={19} /> Мои подборы</NavLink>
+            <NavLink to="/catalog" className="nav-link"><Database size={19} /> Каталог СУБД</NavLink>
             <NavLink to="/profile" className="nav-link"><UserRound size={19} /> Мой профиль</NavLink>
             {user.role === 'admin' && <NavLink to="/admin" className="nav-link"><ShieldCheck size={19} /> Администрирование</NavLink>}
           </>}

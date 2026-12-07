@@ -13,6 +13,8 @@ import { ProfilePage } from './pages/ProfilePage'
 import { NewSelectionPage } from './pages/NewSelectionPage'
 import { SelectionWizardPage } from './pages/SelectionWizardPage'
 import { SelectionReportPage } from './pages/SelectionReportPage'
+import { CatalogPage } from './pages/CatalogPage'
+import { CatalogDetailPage } from './pages/CatalogDetailPage'
 import { AdminPage } from './pages/AdminPage'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { GuestOnly, RequireAdmin, RequireAuth } from './features/auth/guards'
@@ -38,9 +40,14 @@ export default function App() {
               <Route path="selection/new" element={<NewSelectionPage />} />
               <Route path="selection/:id" element={<SelectionWizardPage />} />
               <Route path="selection/:id/report" element={<SelectionReportPage />} />
+              <Route path="catalog" element={<CatalogPage />} />
+              <Route path="catalog/:id" element={<CatalogDetailPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route element={<RequireAdmin />}>
                 <Route path="admin" element={<AdminPage />} />
+                <Route path="admin/dbms" element={<AdminPage />} />
+                <Route path="admin/criteria" element={<AdminPage />} />
+                <Route path="admin/values" element={<AdminPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Result status="404" title="404" subTitle="Страница не найдена"
