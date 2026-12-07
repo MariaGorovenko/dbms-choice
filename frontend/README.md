@@ -24,3 +24,13 @@ npm run dev
 Open http://localhost:5173. For checks use `npm test` and `npm run build`.
 
 Requests to `/api/*` are proxied to FastAPI with the prefix removed. No database or GigaChat credentials are required on the client. Authentication and the actual selection workflow are intentionally not implemented in task 1.
+
+### Authentication (task 2)
+
+Routes: `/login`, `/register`, `/dashboard`, `/profile`, `/admin` (admin only).
+Registration creates an analyst; login sends form-encoded credentials; `/auth/me`
+validates the session and determines the role. The JWT is retained in sessionStorage
+until logout, expiry (401 from the API), or the end of the browser tab session.
+The server continues to enforce permissions; the frontend guard is only a UI layer.
+The dashboard and admin page are scaffolds: workflow/history/catalog operations
+will be implemented in later tasks. No new npm dependencies or backend changes.

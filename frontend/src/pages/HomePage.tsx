@@ -1,6 +1,7 @@
 import { Button, Card, Typography } from 'antd'
 import { ArrowRight, Calculator, ListChecks, Sparkles } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../features/auth/AuthProvider'
 
 const features = [
   { icon: ListChecks, title: 'Требования', description: 'Описание информационной системы и уточнение критериев.' },
@@ -10,6 +11,7 @@ const features = [
 
 export function HomePage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   return (
     <section className="page-stack">
       <div className="hero">
@@ -19,8 +21,8 @@ export function HomePage() {
           Комплексная оценка требований предприятия, прозрачное сравнение СУБД
           и интеллектуальная поддержка выбора.
         </Typography.Paragraph>
-        <Button type="primary" size="large" icon={<ArrowRight size={18} />} onClick={() => navigate('/status')}>
-          Проверить подключение
+        <Button type="primary" size="large" icon={<ArrowRight size={18} />} onClick={() => navigate(user ? '/dashboard' : '/register')}>
+          {user ? 'Открыть личный кабинет' : 'Начать работу'}
         </Button>
       </div>
       <div className="feature-grid">
@@ -32,7 +34,7 @@ export function HomePage() {
           </Card>
         ))}
       </div>
-      <Typography.Text type="secondary">Инфраструктура приложения. Подбор СУБД и авторизация подключаются на следующих этапах.</Typography.Text>
+      <Typography.Text type="secondary">Математический рейтинг формируется независимо от рекомендаций языковой модели.</Typography.Text>
     </section>
   )
 }

@@ -4,20 +4,40 @@ import { Route, Routes, useNavigate } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
 import { HomePage } from './pages/HomePage'
 import { StatusPage } from './pages/StatusPage'
+import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { DashboardPage } from './pages/DashboardPage'
+import { ProfilePage } from './pages/ProfilePage'
+import { AdminPage } from './pages/AdminPage'
+import { AuthProvider } from './features/auth/AuthProvider'
+import { GuestOnly, RequireAdmin, RequireAuth } from './features/auth/guards'
 import { appTheme } from './styles/theme'
 
 export default function App() {
   const navigate = useNavigate()
   return (
     <ConfigProvider locale={ruRU} theme={appTheme}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="status" element={<StatusPage />} />
-          <Route path="*" element={<Result status="404" title="404" subTitle="Страница не найдена"
-            extra={<Button type="primary" onClick={() => navigate('/')}>На главную</Button>} />} />
-        </Route>
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route element={<AppLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="status" element={<StatusPage />} />
+            <Route element={<GuestOnly />}>
+              <Route path="login" element={<LoginPage />} />
+              <Route path="register" element={<RegisterPage />} />
+            </Route>
+            <Route element={<RequireAuth />}>
+              <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route element={<RequireAdmin />}>
+                <Route path="admin" element={<AdminPage />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Result status="404" title="404" subTitle="Страница не найдена"
+              extra={<Button type="primary" onClick={() => navigate('/')}>На главную</Button>} />} />
+          </Route>
+        </Routes>
+      </AuthProvider>
     </ConfigProvider>
   )
 }

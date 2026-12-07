@@ -34,3 +34,14 @@ body { margin: 0; min-width: 320px; }
   .app-header { padding: 16px; }
   .app-content { padding: 16px; }
 }
+.main-layout { min-width: 0; }
+.app-header { justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.header-account { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.account-link { display: flex; align-items: center; gap: 8px; color: #182c46; min-width: 0; }
+.account-link span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-card { width: 100%; max-width: 480px; margin: clamp(12px, 4vh, 48px) auto; }
+.auth-card .ant-card-body { padding: clamp(20px, 4vw, 36px); }
+.auth-card .ant-typography:first-child { margin-top: 0; }
+.auth-footer { margin-top: 24px; text-align: center; color: #64748b; }
+.form-alert { margin-bottom: 20px; }
+.auth-loading { min-height: 220px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
