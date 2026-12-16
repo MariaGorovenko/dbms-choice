@@ -199,3 +199,71 @@ def test_oversized_context_list():
 
     with pytest.raises(LLMResponseError):
         validate_commentary(raw, f)
+
+
+@pytest.mark.parametrize('field', ['summary', 'contextual_recommendation',
+                                  'text', 'contextual_analysis', 'recommended_role'])
+def test_technical_tokens_allowed_in_all_prose(field):
+    f = facts_from_result(sample())
+    raw = good(f)
+    target = raw if field in raw else raw['notes'][0]
+    target[field] = 'Уточнить поддержку IPv6, UTF-8 и 2PC.'
+    validate_commentary(raw, f)
+
+
+@pytest.mark.parametrize('text,reason', [
+    ('SQL', 'длина'), ('x' * 901, 'длина'),
+    ('Поддержка IPv6 и 100 запросов.', 'цифры'),
+    ('Проверить IPv60 в системе.', 'цифры'),
+    ('Проверить <SCRIPT> в системе.', 'разметка'),
+    ('Документация HTTPS://example.org', 'разметка'),
+    (None, 'строка'),
+])
+def test_field_diagnostic_without_raw_text(text, reason):
+    f = facts_from_result(sample())
+    raw = good(f)
+    raw['notes'][0]['contextual_analysis'] = text
+    with pytest.raises(LLMResponseError) as err:
+        validate_commentary(raw, f)
+    assert 'notes[key=0].contextual_analysis' in str(err.value)
+    assert reason in str(err.value)
+    if isinstance(text, str):
+        assert text not in str(err.value)
+
+
+def test_retry_receives_field_and_preserves_facts():
+    result = sample()
+    before = deepcopy(result)
+    class Retry:
+        calls = 0
+        def chat_json(self, messages):
+            import json
+            self.calls += 1
+            f = json.loads(messages[1]['content'])['trusted_facts']
+            raw = good(f)
+            if self.calls == 1:
+                raw['notes'][0]['recommended_role'] = 'Лидер с 100 баллами'
+            else:
+                assert 'notes[key=0].recommended_role' in messages[-1]['content']
+                assert 'Лидер с 100 баллами' not in messages[-1]['content']
+                raw['notes'][0]['recommended_role'] = 'Кандидат для проверки UTF-8'
+            return raw
+    client = Retry()
+    out = explain_ranking(result, 'test', client, fallback=True)
+    assert client.calls == 2
+    assert out['commentary_status'] == 'generated'
+    assert out['facts'] == facts_from_result(before)
+    assert result == before
+
+
+def test_invalid_retry_still_fails_closed():
+    def invalid(f):
+        raw = good(f)
+        raw['notes'][0]['limitations'] = ['Гарантирует 100 запросов']
+        return raw
+    result = sample()
+    out = explain_ranking(result, 'test', Client(invalid), fallback=True)
+    assert out['commentary_status'] == 'unavailable'
+    assert out['commentary'] is None
+    assert 'notes[key=0].limitations[0]' in out['commentary_error']
+    assert out['facts'] == facts_from_result(result)

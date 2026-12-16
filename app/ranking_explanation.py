@@ -119,11 +119,16 @@ def _messages(facts: dict, description: str, context: dict | None = None) -> lis
         'В каждом списке желательно от одного до пяти пунктов. '
         'Допускается пустой список, если нет обоснованных замечаний. '
         'Используй конкретные технические термины. '
-        'В списках допустимы обозначения IPv4, IPv6, UTF-8, '
-        'UTF-16, 2PC и 3NF. Остальные цифры не используй. '
-        'В остальных текстовых полях не используй цифры. '
+        'Во всех текстовых полях допустимы технические обозначения IPv4, IPv6, UTF-8, '
+        'UTF-16, 2PC и 3NF. Остальные цифры не используй, даже для баллов, '
+        'номеров мест, версий и параметров из описания: они уже показаны отдельно. '
+        'Длина summary и contextual_analysis — от десяти до девятисот символов; '
+        'text и recommended_role — от десяти до пятисот; '
+        'contextual_recommendation — от десяти до тысячи двухсот. '
+        'Для каждого элемента списка — от двух до пятисот символов, максимум десять элементов. '
+        'Для надёжности пиши одно-два коротких предложения в каждом текстовом поле. '
         'Не выдумывай численные показатели, цены или результаты измерений. '
-        'Не используй ссылки и Markdown. '
+        'Не используй ссылки, угловые скобки и Markdown. '
         'Пиши по-русски, кратко и конкретно.'
     )
     payload = {'description': description, 'trusted_facts': facts, 'additional_context': context or {}}
@@ -131,10 +136,23 @@ def _messages(facts: dict, description: str, context: dict | None = None) -> lis
             {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False, default=str)}]
 
 
-def _safe_text(value: Any, limit: int) -> bool:
-    return (isinstance(value, str) and 10 <= len(value.strip()) <= limit
-            and not re.search(r'\d', value)
-            and not any(marker in value for marker in ('```', '<script', '</', 'http://', 'https://')))
+# Keep the same narrow technical-token exception in every prose field.
+# Do not permit arbitrary version numbers, scores, prices or measurements.
+_TECHNICAL_TOKENS = re.compile(
+    r'\b(?:IPv4|IPv6|UTF-8|UTF-16|JSONB|2PC|3NF)\b', re.IGNORECASE
+)
+
+
+def _text_error(value: Any, minimum: int, maximum: int) -> str | None:
+    if not isinstance(value, str):
+        return 'ожидается строка'
+    if not minimum <= len(value.strip()) <= maximum:
+        return f'длина должна быть от {minimum} до {maximum} символов'
+    if any(marker in value.lower() for marker in ('```', '<', '>', 'http://', 'https://')):
+        return 'запрещены ссылки и разметка'
+    if re.search(r'\d', _TECHNICAL_TOKENS.sub('', value)):
+        return 'запрещены цифры, кроме разрешённых технических обозначений'
+    return None
 
 
 CONTEXT_FIELDS = {'contextual_analysis', 'advantages', 'limitations',
@@ -144,62 +162,22 @@ DISCLAIMER = ('Контекстный анализ сформирован LLM н
               'рекомендации не изменяют формальный рейтинг.')
 
 
-def _checked_text(value, limit=500):
-    if not _safe_text(value, limit):
-        raise LLMResponseError('Недопустимый текст пояснения')
+def _checked_text(value, limit=500, *, field, minimum=10):
+    reason = _text_error(value, minimum, limit)
+    if reason:
+        # Field paths are constructed from trusted keys, not model text.
+        # Never include raw provider responses in persisted diagnostics.
+        raise LLMResponseError(f'{field}: {reason}')
     return value.strip()
 
 
-def _checked_list(value):
+def _checked_list(value, *, field):
     if not isinstance(value, list):
-        raise LLMResponseError(
-            'Ожидается список элементов анализа'
-        )
-
+        raise LLMResponseError(f'{field}: ожидается список строк')
     if len(value) > 10:
-        raise LLMResponseError(
-            'Слишком много элементов списка анализа'
-        )
-
-    checked = []
-
-    for item in value:
-        if not isinstance(item, str):
-            raise LLMResponseError(
-                'Элемент списка должен быть строкой'
-            )
-
-        item = item.strip()
-
-        if not 2 <= len(item) <= 500:
-            raise LLMResponseError(
-                'Недопустимая длина элемента списка'
-            )
-
-        if any(marker in item.lower() for marker in (
-            '```', '<', '>', 'http://', 'https://'
-        )):
-            raise LLMResponseError(
-                'Недопустимая разметка в списке анализа'
-            )
-
-        # Разрешённые технические обозначения
-        numeric_text = re.sub(
-            r'\b(?:IPv4|IPv6|UTF-8|UTF-16|JSONB|2PC|3NF)\b',
-            '',
-            item,
-            flags=re.IGNORECASE
-        )
-
-        # Запрет остальных численных утверждений
-        if re.search(r'\d', numeric_text):
-            raise LLMResponseError(
-                'Недопустимое численное утверждение'
-            )
-
-        checked.append(item)
-
-    return checked
+        raise LLMResponseError(f'{field}: максимум 10 элементов списка')
+    return [_checked_text(item, field=f'{field}[{i}]', minimum=2)
+            for i, item in enumerate(value)]
 
 
 def validate_commentary(raw: dict, facts: dict) -> dict:
@@ -207,7 +185,7 @@ def validate_commentary(raw: dict, facts: dict) -> dict:
         'summary', 'notes', 'contextual_recommendation', 'suggested_criteria'
     }:
         raise LLMResponseError('Некорректная структура пояснения')
-    summary = _checked_text(raw['summary'], 900)
+    summary = _checked_text(raw['summary'], 900, field='summary')
     keys = {c['key'] for c in facts['candidates']}
     notes = raw['notes']
     if not isinstance(notes, list) or len(notes) != len(keys):
@@ -219,17 +197,18 @@ def validate_commentary(raw: dict, facts: dict) -> dict:
         key = note['key']
         if not isinstance(key, str) or key not in keys or key in checked:
             raise LLMResponseError('Недопустимый ключ СУБД')
-        checked[key] = _checked_text(note['text'])
+        field = f'notes[key={key}]'
+        checked[key] = _checked_text(note['text'], field=f'{field}.text')
         analysis[key] = {
-            'contextual_analysis': _checked_text(note['contextual_analysis'], 900),
-            'advantages': _checked_list(note['advantages']),
-            'limitations': _checked_list(note['limitations']),
-            'recommended_role': _checked_text(note['recommended_role']),
-            'additional_checks': _checked_list(note['additional_checks']),
+            'contextual_analysis': _checked_text(note['contextual_analysis'], 900, field=f'{field}.contextual_analysis'),
+            'advantages': _checked_list(note['advantages'], field=f'{field}.advantages'),
+            'limitations': _checked_list(note['limitations'], field=f'{field}.limitations'),
+            'recommended_role': _checked_text(note['recommended_role'], field=f'{field}.recommended_role'),
+            'additional_checks': _checked_list(note['additional_checks'], field=f'{field}.additional_checks'),
         }
     return {'summary': summary, 'notes': checked, 'contextual_analysis': analysis,
-            'contextual_recommendation': _checked_text(raw['contextual_recommendation'], 1200),
-            'suggested_criteria': _checked_list(raw['suggested_criteria']),
+            'contextual_recommendation': _checked_text(raw['contextual_recommendation'], 1200, field='contextual_recommendation'),
+            'suggested_criteria': _checked_list(raw['suggested_criteria'], field='suggested_criteria'),
             'disclaimer': DISCLAIMER}
 
 
@@ -265,7 +244,12 @@ def explain_ranking(result: dict, description: str, client=None, *, fallback=Fal
                     'Сохрани все обязательные поля из системной инструкции. '
                     'Поля advantages, limitations, additional_checks и '
                     'suggested_criteria должны быть JSON-массивами строк. '
-                    'Не используй Markdown и вымышленные численные показатели.'
+                    'Сократи текст каждого поля до одного-двух коротких предложений; '
+                    'каждая строка должна удовлетворять ограничениям длины. '
+                    'Не повторяй числа из trusted_facts или описания: баллы и места '
+                    'уже отображаются отдельно. Цифры допустимы только внутри '
+                    'IPv4, IPv6, UTF-8, UTF-16, 2PC и 3NF. '
+                    'Не используй Markdown, ссылки и угловые скобки.'
                 )}]
         except LLMError as exc:
             error = exc
