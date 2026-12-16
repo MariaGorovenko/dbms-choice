@@ -1,0 +1,1515 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-16",
+  "scope": {
+    "PostgreSQL": "16, стандартный сервер, без сторонних расширений",
+    "MySQL": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+    "MongoDB": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+    "ClickHouse": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+    "SQLite": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно"
+  },
+  "criteria": [
+    {
+      "code": "sql_queries",
+      "name": "Поддержка SQL",
+      "category": "data_model",
+      "description": "Наличие SQL как основного языка запросов",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "document_native",
+      "name": "Документная модель",
+      "category": "data_model",
+      "description": "Нативная документная модель данных",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "embedded",
+      "name": "Встраиваемое развёртывание",
+      "category": "deployment",
+      "description": "Работа без отдельного серверного процесса",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "columnar_analytics",
+      "name": "Колоночная аналитическая архитектура",
+      "category": "workload",
+      "description": "Колоночное хранение, ориентированное на аналитику",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "foreign_keys",
+      "name": "Внешние ключи",
+      "category": "integrity",
+      "description": "Поддержка ограничений внешних ключей",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "storage_cost",
+      "name": "Стоимость хранения",
+      "category": "economics",
+      "description": "Оценочная стоимость хранения за период; требует измерения",
+      "value_type": "numeric",
+      "direction": "MIN",
+      "unit": null,
+      "evidence_policy": "scenario_measurement"
+    },
+    {
+      "code": "energy_kwh",
+      "name": "Энергопотребление",
+      "category": "ecology",
+      "description": "Измеренная или методически рассчитанная энергия за период",
+      "value_type": "numeric",
+      "direction": "MIN",
+      "unit": null,
+      "evidence_policy": "scenario_measurement"
+    },
+    {
+      "code": "acid_transactions",
+      "name": "Транзакции ACID",
+      "category": "integrity",
+      "description": "Гарантии атомарности, согласованности, изоляции и долговечности транзакций",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "unique_constraints",
+      "name": "Уникальные ограничения",
+      "category": "integrity",
+      "description": "Поддержка ограничений уникальности значений",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "check_constraints",
+      "name": "Ограничения CHECK",
+      "category": "integrity",
+      "description": "Проверка допустимых значений на уровне СУБД",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "json_support",
+      "name": "Работа с JSON",
+      "category": "data_model",
+      "description": "Поддержка хранения и запросов к JSON-данным",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "full_text_search",
+      "name": "Полнотекстовый поиск",
+      "category": "queries",
+      "description": "Встроенные механизмы полнотекстового поиска",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "recursive_queries",
+      "name": "Рекурсивные запросы",
+      "category": "queries",
+      "description": "Поддержка рекурсивных запросов средствами языка запросов",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "materialized_views",
+      "name": "Материализованные представления",
+      "category": "analytics",
+      "description": "Встроенная поддержка материализованных представлений",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "table_partitioning",
+      "name": "Разделение таблиц на партиции",
+      "category": "scaling",
+      "description": "Встроенная поддержка партиционирования таблиц",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "replication",
+      "name": "Репликация",
+      "category": "reliability",
+      "description": "Наличие поддерживаемых механизмов репликации",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "point_in_time_recovery",
+      "name": "Восстановление на момент времени",
+      "category": "reliability",
+      "description": "Поддержка восстановления базы к выбранному моменту времени при соответствующей конфигурации",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "horizontal_sharding",
+      "name": "Горизонтальное шардирование",
+      "category": "scaling",
+      "description": "Поддерживаемое распределение данных по нескольким узлам; способ зависит от редакции и архитектуры",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "managed_service_available",
+      "name": "Управляемый сервис",
+      "category": "operations",
+      "description": "Наличие управляемого предложения для конкретной СУБД у выбранного провайдера",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "provider_specific"
+    },
+    {
+      "code": "tls_support",
+      "name": "Защищённые соединения TLS",
+      "category": "security",
+      "description": "Поддержка шифрования клиентских сетевых соединений",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "geospatial_support",
+      "name": "Геопространственные запросы",
+      "category": "queries",
+      "description": "Поддержка геопространственных типов и операций; расширения учитываются отдельно",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "native_backup_tools",
+      "name": "Средства резервного копирования",
+      "category": "reliability",
+      "description": "Наличие документированных инструментов резервного копирования",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "official_docs"
+    },
+    {
+      "code": "multi_region_deployment",
+      "name": "Размещение в нескольких регионах",
+      "category": "deployment",
+      "description": "Возможность многорегионального размещения в заданной архитектуре и редакции",
+      "value_type": "boolean",
+      "direction": "MAX",
+      "unit": null,
+      "evidence_policy": "deployment_specific"
+    },
+    {
+      "code": "monthly_total_cost",
+      "name": "Полная стоимость в месяц",
+      "category": "economics",
+      "description": "Оценка совокупной месячной стоимости инфраструктуры, лицензий и сопровождения в одном сценарии",
+      "value_type": "numeric",
+      "direction": "MIN",
+      "unit": "RUB/month",
+      "evidence_policy": "scenario_estimate"
+    },
+    {
+      "code": "p95_query_latency",
+      "name": "Задержка запросов p95",
+      "category": "performance",
+      "description": "95-й перцентиль времени ответа на фиксированном воспроизводимом сценарии нагрузки",
+      "value_type": "numeric",
+      "direction": "MIN",
+      "unit": "ms",
+      "evidence_policy": "benchmark_required"
+    }
+  ],
+  "records": [
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "sql_queries",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/sql.html",
+      "assessment": "documented_capability",
+      "justification": "SQL — основной язык запросов.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "document_native",
+      "value": false,
+      "source_url": "https://www.postgresql.org/docs/16/datatype-json.html",
+      "assessment": "scope_based_assessment",
+      "justification": "JSON/JSONB — типы столбцов реляционных таблиц; отдельной нативной модели коллекций в выбранной конфигурации нет.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "embedded",
+      "value": false,
+      "source_url": "https://www.postgresql.org/docs/16/tutorial-arch.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Клиент-серверная архитектура с отдельным серверным процессом.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "columnar_analytics",
+      "value": false,
+      "source_url": "https://www.postgresql.org/docs/16/storage-page-layout.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Основное хранение — строки в страницах; внешние колоночные расширения не учитываются.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "foreign_keys",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/ddl-constraints.html",
+      "assessment": "documented_capability",
+      "justification": "Декларативные FOREIGN KEY.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "storage_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы объём данных и копий, срок хранения, тарифы и конфигурация. В исходном определении отсутствует единица; не оценивать до фиксации валюты и периода.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "energy_kwh",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет сопоставимого измерения энергии на одинаковом оборудовании, нагрузке, границах системы и за одинаковый период. Не заменять косвенными показателями.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "acid_transactions",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/tutorial-transactions.html",
+      "assessment": "documented_capability",
+      "justification": "BEGIN/COMMIT/ROLLBACK; штатные транзакции с обычными настройками долговечности.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "unique_constraints",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/ddl-constraints.html",
+      "assessment": "documented_capability",
+      "justification": "UNIQUE, в том числе составные ограничения.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "check_constraints",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/ddl-constraints.html",
+      "assessment": "documented_capability",
+      "justification": "CHECK для значений строки.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "json_support",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/datatype-json.html",
+      "assessment": "documented_capability",
+      "justification": "JSON/JSONB и операции запросов.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "full_text_search",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/textsearch.html",
+      "assessment": "documented_capability",
+      "justification": "Встроенный полнотекстовый поиск, словари и индексы.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "recursive_queries",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/queries-with.html",
+      "assessment": "documented_capability",
+      "justification": "WITH RECURSIVE.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "materialized_views",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/rules-materializedviews.html",
+      "assessment": "documented_capability",
+      "justification": "CREATE MATERIALIZED VIEW, обновление REFRESH.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "table_partitioning",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/ddl-partitioning.html",
+      "assessment": "documented_capability",
+      "justification": "Декларативное секционирование RANGE/LIST/HASH.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "replication",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/high-availability.html",
+      "assessment": "documented_capability",
+      "justification": "Физическая и логическая репликация при настройке.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "point_in_time_recovery",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/continuous-archiving.html",
+      "assessment": "documented_capability",
+      "justification": "Базовая копия и непрерывное архивирование WAL.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "horizontal_sharding",
+      "value": null,
+      "source_url": "https://www.postgresql.org/docs/16/postgres-fdw.html",
+      "assessment": "unresolved",
+      "justification": "FDW даёт доступ к удалённым таблицам, но не доказывает автоматическое шардирование ядром; Citus не входит в выбранную конфигурацию.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "managed_service_available",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбран провайдер, регион и условия доступа; отсутствие данных не означает отсутствие управляемого сервиса.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "tls_support",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/ssl-tcp.html",
+      "assessment": "documented_capability",
+      "justification": "TLS при настройке сервера и сертификатов.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "geospatial_support",
+      "value": null,
+      "source_url": "https://www.postgresql.org/docs/16/earthdistance.html",
+      "assessment": "unresolved",
+      "justification": "В ядре есть плоская геометрия, а для географических расстояний доступны earthdistance/PostGIS; конкретное расширение не выбрано.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "native_backup_tools",
+      "value": true,
+      "source_url": "https://www.postgresql.org/docs/16/backup.html",
+      "assessment": "documented_capability",
+      "justification": "pg_dump/pg_basebackup и восстановление.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "multi_region_deployment",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбраны топология, редакция, регионы, требования к отказоустойчивости и допустимой задержке.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "monthly_total_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы инфраструктура, тарифы, лицензии, сопровождение и регион; RUB/month — единица, не готовая стоимость.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "PostgreSQL",
+      "criterion": "p95_query_latency",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет воспроизводимого общего workload, объёма данных, параллелизма, версий, настроек и оборудования; не переносить чужие результаты.",
+      "scope": "16, стандартный сервер, без сторонних расширений",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "sql_queries",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/create-table.html",
+      "assessment": "documented_capability",
+      "justification": "SQL — основной язык сервера.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "document_native",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/document-store.html",
+      "assessment": "documented_capability",
+      "justification": "Document Store предоставляет коллекции и документный API X DevAPI; X Plugin должен быть доступен. Это не утверждение, что основной движок перестал быть реляционным.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "embedded",
+      "value": false,
+      "source_url": "https://dev.mysql.com/blog-archive/mysql-8-0-retiring-support-for-libmysqld/",
+      "assessment": "scope_based_assessment",
+      "justification": "Встраиваемая библиотека libmysqld удалена с 8.0; выбран сервер 8.4.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "columnar_analytics",
+      "value": false,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-row-format.html",
+      "assessment": "scope_based_assessment",
+      "justification": "InnoDB — построчный движок; HeatWave и иные продукты не учитываются.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "foreign_keys",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html",
+      "assessment": "documented_capability",
+      "justification": "InnoDB поддерживает FK; пользовательское партиционирование таких таблиц ограничено.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "storage_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы объём данных и копий, срок хранения, тарифы и конфигурация. В исходном определении отсутствует единица; не оценивать до фиксации валюты и периода.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "energy_kwh",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет сопоставимого измерения энергии на одинаковом оборудовании, нагрузке, границах системы и за одинаковый период. Не заменять косвенными показателями.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "acid_transactions",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-acid.html",
+      "assessment": "documented_capability",
+      "justification": "ACID для InnoDB, при корректных настройках долговечности.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "unique_constraints",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/create-table.html",
+      "assessment": "documented_capability",
+      "justification": "UNIQUE KEY/INDEX.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "check_constraints",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/create-table.html",
+      "assessment": "documented_capability",
+      "justification": "CHECK с режимом ENFORCED; не NOT ENFORCED.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "json_support",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/json.html",
+      "assessment": "documented_capability",
+      "justification": "Нативный JSON, функции работы с JSON.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "full_text_search",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-introduction.html",
+      "assessment": "documented_capability",
+      "justification": "FULLTEXT в InnoDB; ограничения для партиционированных таблиц.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "recursive_queries",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/with.html",
+      "assessment": "documented_capability",
+      "justification": "WITH RECURSIVE.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "materialized_views",
+      "value": false,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/faqs-views.html",
+      "assessment": "scope_based_assessment",
+      "justification": "В MySQL Server 8.4 нет встроенных materialized views; ручные таблицы не эквивалентны.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "table_partitioning",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/partitioning-limitations-storage-engines.html",
+      "assessment": "documented_capability",
+      "justification": "InnoDB поддерживает партиционирование, но FK и партиционирование одной таблицы несовместимы.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "replication",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/replication.html",
+      "assessment": "documented_capability",
+      "justification": "Репликация при настройке топологии.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "point_in_time_recovery",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/point-in-time-recovery.html",
+      "assessment": "documented_capability",
+      "justification": "Восстановление из копии с применением binary log.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "horizontal_sharding",
+      "value": false,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-cluster-ndb-innodb-engines.html?ff=nopfpls",
+      "assessment": "scope_based_assessment",
+      "justification": "InnoDB требует шардирования на уровне приложения; NDB Cluster — отдельная конфигурация и здесь исключён.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "managed_service_available",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбран провайдер, регион и условия доступа; отсутствие данных не означает отсутствие управляемого сервиса.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "tls_support",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/encrypted-connections.html",
+      "assessment": "documented_capability",
+      "justification": "TLS при настройке соединений.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "geospatial_support",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/spatial-types.html",
+      "assessment": "documented_capability",
+      "justification": "Пространственные типы и операции, ограничения по типу/индексам.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "native_backup_tools",
+      "value": true,
+      "source_url": "https://dev.mysql.com/doc/refman/8.4/en/backup-methods.html",
+      "assessment": "documented_capability",
+      "justification": "mysqldump и документированные методы восстановления.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "multi_region_deployment",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбраны топология, редакция, регионы, требования к отказоустойчивости и допустимой задержке.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "monthly_total_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы инфраструктура, тарифы, лицензии, сопровождение и регион; RUB/month — единица, не готовая стоимость.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MySQL",
+      "criterion": "p95_query_latency",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет воспроизводимого общего workload, объёма данных, параллелизма, версий, настроек и оборудования; не переносить чужие результаты.",
+      "scope": "8.4 LTS, Community Server / InnoDB (X Plugin при необходимости)",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "sql_queries",
+      "value": false,
+      "source_url": "https://www.mongodb.com/docs/manual/faq/fundamentals/",
+      "assessment": "scope_based_assessment",
+      "justification": "Основной язык — MQL, SQL Interface не основной язык выбранного сервера.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "document_native",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/query-api/",
+      "assessment": "documented_capability",
+      "justification": "Документы BSON и коллекции.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "embedded",
+      "value": false,
+      "source_url": "https://www.mongodb.com/docs/v8.0/reference/sql-comparison/",
+      "assessment": "scope_based_assessment",
+      "justification": "Сервер mongod; встраивание документов не означает встраиваемый движок.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "columnar_analytics",
+      "value": false,
+      "source_url": "https://www.mongodb.com/docs/v8.0/core/wiredtiger/",
+      "assessment": "scope_based_assessment",
+      "justification": "Обычные коллекции WiredTiger, не специализированное колоночное аналитическое хранилище; частные оптимизации не меняют класс.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "foreign_keys",
+      "value": false,
+      "source_url": "https://www.mongodb.com/docs/manual/data-modeling/data-consistency/",
+      "assessment": "scope_based_assessment",
+      "justification": "Ссылочная целостность между коллекциями обеспечивается логикой приложения, не FK.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "storage_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы объём данных и копий, срок хранения, тарифы и конфигурация. В исходном определении отсутствует единица; не оценивать до фиксации валюты и периода.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "energy_kwh",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет сопоставимого измерения энергии на одинаковом оборудовании, нагрузке, границах системы и за одинаковый период. Не заменять косвенными показателями.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "acid_transactions",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/manual/core/transactions/",
+      "assessment": "documented_capability",
+      "justification": "Многодокументные транзакции на replica set / sharded cluster, не standalone; гарантии зависят от read/write concern.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "unique_constraints",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/manual/tutorial/unique-indexes-schema-validation/",
+      "assessment": "documented_capability",
+      "justification": "Уникальные индексы; ограничения для шардированных коллекций.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "check_constraints",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/core/schema-validation/",
+      "assessment": "documented_capability",
+      "justification": "Функциональный аналог CHECK: validator, validationAction=error и подходящий validationLevel; не SQL-синтаксис.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "json_support",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/manual/query-api/",
+      "assessment": "documented_capability",
+      "justification": "BSON представляет JSON-подобные документы; Extended JSON при обмене.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "full_text_search",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/core/indexes/index-types/index-text/",
+      "assessment": "documented_capability",
+      "justification": "Текстовые индексы и $text в self-managed; не Atlas Search.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "recursive_queries",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/reference/operator/aggregation/graphlookup/",
+      "assessment": "documented_capability",
+      "justification": "$graphLookup для рекурсивного обхода коллекций, не SQL CTE.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "materialized_views",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/core/materialized-views/",
+      "assessment": "documented_capability",
+      "justification": "On-demand materialized views через $merge/$out; обновление нужно организовать.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "table_partitioning",
+      "value": null,
+      "source_url": "https://www.mongodb.com/docs/v8.0/sharding/",
+      "assessment": "unresolved",
+      "justification": "Шардирование коллекций не равнозначно декларативному партиционированию SQL-таблиц; требуется уточнить смысл критерия.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "replication",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/replication/",
+      "assessment": "documented_capability",
+      "justification": "Replica sets.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "point_in_time_recovery",
+      "value": null,
+      "source_url": "https://www.mongodb.com/docs/v8.0/core/backups/",
+      "assessment": "unresolved",
+      "justification": "PITR документирован для Cloud Manager/Ops Manager; для выбранной Community-конфигурации такой компонент не задан.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "horizontal_sharding",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/sharding/",
+      "assessment": "documented_capability",
+      "justification": "Шардированные кластеры, shard key, mongos/config servers.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "managed_service_available",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбран провайдер, регион и условия доступа; отсутствие данных не означает отсутствие управляемого сервиса.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "tls_support",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/manual/tutorial/configure-ssl/",
+      "assessment": "documented_capability",
+      "justification": "TLS для mongod/mongos при настройке.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "geospatial_support",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/geospatial-queries/",
+      "assessment": "documented_capability",
+      "justification": "GeoJSON, 2dsphere и геопространственные операторы.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "native_backup_tools",
+      "value": true,
+      "source_url": "https://www.mongodb.com/docs/v8.0/core/backups/",
+      "assessment": "documented_capability",
+      "justification": "mongodump/mongorestore, ограничения согласованности и больших кластеров.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "multi_region_deployment",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбраны топология, редакция, регионы, требования к отказоустойчивости и допустимой задержке.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "monthly_total_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы инфраструктура, тарифы, лицензии, сопровождение и регион; RUB/month — единица, не готовая стоимость.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "MongoDB",
+      "criterion": "p95_query_latency",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет воспроизводимого общего workload, объёма данных, параллелизма, версий, настроек и оборудования; не переносить чужие результаты.",
+      "scope": "8.0 Community, WiredTiger, self-managed replica set / sharded cluster",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "sql_queries",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/reference/statements/create/table",
+      "assessment": "documented_capability",
+      "justification": "SQL DDL/DML — основной интерфейс сервера.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "document_native",
+      "value": false,
+      "source_url": "https://clickhouse.com/resources/engineering/query-nested-json-sql",
+      "assessment": "scope_based_assessment",
+      "justification": "JSON — тип столбца; сервер работает с таблицами, не нативными документными коллекциями.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "embedded",
+      "value": false,
+      "source_url": "https://clickhouse.com/docs/concepts/features/tools-and-utilities/clickhouse-local",
+      "assessment": "scope_based_assessment",
+      "justification": "Оценивается OSS Server, не отдельная утилита clickhouse-local, которая умеет работать без сервера; для неё ответ мог бы отличаться.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "columnar_analytics",
+      "value": true,
+      "source_url": "https://clickhouse.com/resources/engineering/what-is-columnar-storage",
+      "assessment": "documented_capability",
+      "justification": "Колоночные части MergeTree, аналитическая архитектура.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "foreign_keys",
+      "value": false,
+      "source_url": "https://github.com/ClickHouse/clickhouse-docs/blob/main/docs/data-modeling/schema-design.md",
+      "assessment": "scope_based_assessment",
+      "justification": "Ссылочные FK сервером не обеспечиваются.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "storage_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы объём данных и копий, срок хранения, тарифы и конфигурация. В исходном определении отсутствует единица; не оценивать до фиксации валюты и периода.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "energy_kwh",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет сопоставимого измерения энергии на одинаковом оборудовании, нагрузке, границах системы и за одинаковый период. Не заменять косвенными показателями.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "acid_transactions",
+      "value": false,
+      "source_url": "https://clickhouse.com/docs/concepts/features/operations/insert/transactions",
+      "assessment": "scope_based_assessment",
+      "justification": "Есть ACID-гарантии ограниченных INSERT; полноценные многокомандные транзакции экспериментальны и ограничены, поэтому не засчитываются.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "unique_constraints",
+      "value": false,
+      "source_url": "https://clickhouse.com/blog/a-simple-guide-to-clickhouse-query-optimization-part-1",
+      "assessment": "scope_based_assessment",
+      "justification": "PRIMARY KEY не гарантирует уникальность; дедупликация не равна UNIQUE.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "check_constraints",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/reference/statements/create/table",
+      "assessment": "documented_capability",
+      "justification": "CONSTRAINT CHECK проверяет вставляемые строки; это не гарантия проверки любых старых данных.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "json_support",
+      "value": true,
+      "source_url": "https://clickhouse.com/resources/engineering/query-nested-json-sql",
+      "assessment": "documented_capability",
+      "justification": "JSON-тип и запросы по путям; современная версия.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "full_text_search",
+      "value": true,
+      "source_url": "https://clickhouse.com/blog/full-text-search-ga-release",
+      "assessment": "documented_capability",
+      "justification": "Нативный текстовый индекс и токенизированный поиск в выбранной современной версии; не эквивалент всех возможностей поискового движка.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "recursive_queries",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/reference/statements/select/with",
+      "assessment": "documented_capability",
+      "justification": "Рекурсивные CTE в современных версиях.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "materialized_views",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/concepts/features/materialized-views/incremental-materialized-view",
+      "assessment": "documented_capability",
+      "justification": "Инкрементальные материализованные представления на вставках; семантика обновления отличается от PostgreSQL.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "table_partitioning",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/mergetree",
+      "assessment": "documented_capability",
+      "justification": "PARTITION BY для MergeTree.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "replication",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/reference/engines/table-engines/mergetree-family/replication",
+      "assessment": "documented_capability",
+      "justification": "ReplicatedMergeTree с Keeper/ZooKeeper.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "point_in_time_recovery",
+      "value": null,
+      "source_url": "https://clickhouse.com/docs/concepts/features/backup-restore/overview",
+      "assessment": "unresolved",
+      "justification": "BACKUP/RESTORE подтверждены, произвольный момент между копиями не подтверждён для выбранного OSS-сценария.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "horizontal_sharding",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/reference/engines/table-engines/special/distributed",
+      "assessment": "documented_capability",
+      "justification": "Distributed и конфигурация шардов; не автоматическая ребалансировка.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "managed_service_available",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбран провайдер, регион и условия доступа; отсутствие данных не означает отсутствие управляемого сервиса.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "tls_support",
+      "value": true,
+      "source_url": "https://clickhouse.com/blog/clickhouse-release-25-11",
+      "assessment": "documented_capability",
+      "justification": "Защищённый native TCP при конфигурации SSL; требуются сертификаты.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "geospatial_support",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/reference/functions/regular-functions/geo/coordinates",
+      "assessment": "documented_capability",
+      "justification": "Функции расстояний и географических координат; не полный эквивалент PostGIS.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "native_backup_tools",
+      "value": true,
+      "source_url": "https://clickhouse.com/docs/concepts/features/backup-restore/overview",
+      "assessment": "documented_capability",
+      "justification": "BACKUP/RESTORE при настройке хранилища.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "multi_region_deployment",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбраны топология, редакция, регионы, требования к отказоустойчивости и допустимой задержке.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "monthly_total_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы инфраструктура, тарифы, лицензии, сопровождение и регион; RUB/month — единица, не готовая стоимость.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "ClickHouse",
+      "criterion": "p95_query_latency",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет воспроизводимого общего workload, объёма данных, параллелизма, версий, настроек и оборудования; не переносить чужие результаты.",
+      "scope": "26.4+, OSS Server, MergeTree; не Cloud и не clickhouse-local",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "sql_queries",
+      "value": true,
+      "source_url": "https://www.sqlite.org/fullsql.html",
+      "assessment": "documented_capability",
+      "justification": "SQL — язык встроенной библиотеки.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "document_native",
+      "value": false,
+      "source_url": "https://www.sqlite.org/fullsql.html",
+      "assessment": "scope_based_assessment",
+      "justification": "JSON в реляционных таблицах, не документные коллекции.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "embedded",
+      "value": true,
+      "source_url": "https://www.sqlite.org/about.html",
+      "assessment": "documented_capability",
+      "justification": "Библиотека в процессе приложения, без отдельного сервера.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "columnar_analytics",
+      "value": false,
+      "source_url": "https://www.sqlite.org/fileformat.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Строковые записи в B-tree; не колоночная OLAP-архитектура.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "foreign_keys",
+      "value": true,
+      "source_url": "https://www.sqlite.org/foreignkeys.html",
+      "assessment": "documented_capability",
+      "justification": "Требуется поддержка сборки и PRAGMA foreign_keys=ON для каждого соединения.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "storage_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы объём данных и копий, срок хранения, тарифы и конфигурация. В исходном определении отсутствует единица; не оценивать до фиксации валюты и периода.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "energy_kwh",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет сопоставимого измерения энергии на одинаковом оборудовании, нагрузке, границах системы и за одинаковый период. Не заменять косвенными показателями.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "acid_transactions",
+      "value": true,
+      "source_url": "https://www.sqlite.org/about.html",
+      "assessment": "documented_capability",
+      "justification": "Транзакционная библиотека; обычные надёжные режимы журналирования и синхронизации.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "unique_constraints",
+      "value": true,
+      "source_url": "https://www.sqlite.org/lang_createtable.html",
+      "assessment": "documented_capability",
+      "justification": "UNIQUE.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "check_constraints",
+      "value": true,
+      "source_url": "https://www.sqlite.org/lang_createtable.html",
+      "assessment": "documented_capability",
+      "justification": "CHECK при включённой проверке ограничений.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "json_support",
+      "value": true,
+      "source_url": "https://www.sqlite.org/fullsql.html",
+      "assessment": "documented_capability",
+      "justification": "JSON-функции; сборка без SQLITE_OMIT_JSON.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "full_text_search",
+      "value": true,
+      "source_url": "https://www2.sqlite.org/fts5.html",
+      "assessment": "documented_capability",
+      "justification": "FTS5 включён в рассматриваемой сборке.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "recursive_queries",
+      "value": true,
+      "source_url": "https://www.sqlite.org/fullsql.html",
+      "assessment": "documented_capability",
+      "justification": "Рекурсивные CTE.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "materialized_views",
+      "value": false,
+      "source_url": "https://www.sqlite.org/lang_createview.html",
+      "assessment": "scope_based_assessment",
+      "justification": "CREATE VIEW определяет именованный SELECT, не сохранённый результат; ручные таблицы не учитываются.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "table_partitioning",
+      "value": false,
+      "source_url": "https://www.sqlite.org/lang_createtable.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Штатный CREATE TABLE не предоставляет PARTITION BY; ручное разбиение не считается.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "replication",
+      "value": false,
+      "source_url": "https://www.sqlite.org/whentouse.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Базовая локальная библиотека без встроенного сервера репликации; сторонние решения не учитываются.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "point_in_time_recovery",
+      "value": false,
+      "source_url": "https://www.sqlite.org/backup.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Online Backup API даёт снимки; штатный PITR к произвольному моменту между снимками не предусмотрен; внешние инструменты исключены.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "horizontal_sharding",
+      "value": false,
+      "source_url": "https://www.sqlite.org/whentouse.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Базовый локальный движок без штатного распределения данных по узлам.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "managed_service_available",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбран провайдер, регион и условия доступа; отсутствие данных не означает отсутствие управляемого сервиса.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "tls_support",
+      "value": false,
+      "source_url": "https://www2.sqlite.org/serverless.html",
+      "assessment": "scope_based_assessment",
+      "justification": "Нет собственного клиент-серверного сетевого протокола; TLS приложения не является функцией SQLite.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "geospatial_support",
+      "value": null,
+      "source_url": "https://www.sqlite.org/rtree.html",
+      "assessment": "unresolved",
+      "justification": "R*Tree — пространственный индекс прямоугольников, не полный географический тип и набор операций; расширение/сборка не определены.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "native_backup_tools",
+      "value": true,
+      "source_url": "https://www.sqlite.org/backup.html",
+      "assessment": "documented_capability",
+      "justification": "Online Backup API и VACUUM INTO.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "multi_region_deployment",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не выбраны топология, редакция, регионы, требования к отказоустойчивости и допустимой задержке.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "monthly_total_cost",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Не заданы инфраструктура, тарифы, лицензии, сопровождение и регион; RUB/month — единица, не готовая стоимость.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "dbms": "SQLite",
+      "criterion": "p95_query_latency",
+      "value": null,
+      "source_url": null,
+      "assessment": "unresolved",
+      "justification": "Нет воспроизводимого общего workload, объёма данных, параллелизма, версий, настроек и оборудования; не переносить чужие результаты.",
+      "scope": "3.45+, стандартная библиотека с JSON, FTS5; внешние расширения отдельно",
+      "checked_on": "2026-12-16"
+    }
+  ]
+}
