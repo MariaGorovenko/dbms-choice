@@ -18,14 +18,35 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
     source = db.get(DataSource, source_id)
     if source is None:
         raise ValueError('DataSource not found')
-    assets = db.scalars(select(DataAsset).where(DataAsset.source_id == source_id)
-                        .order_by(DataAsset.path_or_name)).all()
-    info = [AssetInfo(id=str(a.id), name=a.path_or_name, size_bytes=a.size_bytes,
+    stmt = select(DataAsset).where(DataAsset.source_id == source_id)
+    filesystem = source.source_type == 'filesystem' and source.connection_config.get('mode') == 'filesystem'
+    if filesystem:
+        stmt = stmt.where(DataAsset.status == 'ACTIVE')
+    assets = db.scalars(stmt.order_by(DataAsset.path_or_name)).all()
+    # A filesystem scan and its assessment must retain the same duplicate copy:
+    # order by stable relative path, rather than randomly generated registry UUID.
+    by_key = {(a.path_or_name if filesystem else str(a.id)): a for a in assets}
+    info = [AssetInfo(id=key, name=a.path_or_name, size_bytes=a.size_bytes,
                       content_hash=a.content_hash, modified_at=a.modified_at_source,
-                      accessed_at=a.accessed_at_source) for a in assets]
+                      accessed_at=a.accessed_at_source) for key, a in by_key.items()]
     result = assess_assets(info, stale_days=stale_days,
                            monthly_cost_per_gb=monthly_cost_per_gb,
                            annual_kwh_per_gb=annual_kwh_per_gb)
+    if filesystem:
+        result['methodology']['duplicate_retention'] = 'lexicographically first relative path'
+        for item in result['recommendations']:
+            item['asset_id'] = str(by_key[item['asset_id']].id)
+    snapshot = []
+    for a in info:
+        record = by_key[a.id]
+        row = {'id': str(record.id), 'name': a.name, 'size_bytes': a.size_bytes,
+               'content_hash': a.content_hash,
+               'modified_at': a.modified_at.isoformat() if a.modified_at else None,
+               'accessed_at': a.accessed_at.isoformat() if a.accessed_at else None}
+        if filesystem:
+            row.update({'asset_type': record.asset_type, 'owner_name': record.owner_name,
+                        'created_at': record.created_at_source.isoformat() if record.created_at_source else None})
+        snapshot.append(row)
     timestamp = datetime.now(timezone.utc)
     scan = DataScan(source_id=source_id, initiated_by=initiated_by,
                     scan_type='METADATA', status='completed',
@@ -48,11 +69,7 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
             'cost_period': 'month', 'energy_period': 'year',
             'monthly_cost_per_gb': monthly_cost_per_gb,
             'annual_kwh_per_gb': annual_kwh_per_gb,
-            'snapshot': [{'id': a.id, 'name': a.name, 'size_bytes': a.size_bytes,
-                          'content_hash': a.content_hash,
-                          'modified_at': a.modified_at.isoformat() if a.modified_at else None,
-                          'accessed_at': a.accessed_at.isoformat() if a.accessed_at else None}
-                         for a in info]
+            'snapshot': snapshot
         })
     db.add(assessment)
     db.flush()
@@ -61,6 +78,7 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
             assessment_id=assessment.id, asset_id=UUID(item['asset_id']),
             recommendation_type=item['type'], description=item['description'],
             estimated_savings_bytes=item['potential_bytes'], status='PROPOSED'))
-    source.last_scanned_at = timestamp
+    if not filesystem:
+        source.last_scanned_at = timestamp
     db.commit()
     return {'scan_id': str(scan.id), 'assessment_id': str(assessment.id), **result}

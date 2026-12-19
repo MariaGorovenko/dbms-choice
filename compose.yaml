@@ -19,6 +19,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./certs/combined-ca.pem:/etc/ssl/certs/combined-ca.pem:ro
+      - ./inventory-data:/inventory
     environment:
       SSL_CERT_FILE: /etc/ssl/certs/combined-ca.pem
   db:

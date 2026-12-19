@@ -1,4 +1,4 @@
-"""Authenticated metadata registry and ecology assessment endpoints (no file crawling)."""
+"""Authenticated metadata registry, restricted inventory and ecology assessments."""
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
@@ -13,6 +13,7 @@ from app.auth import get_db, get_current_user
 from app.models import DataSource, DataAsset, DataScan, EcologyAssessment, EcologyRecommendation, User
 from app.profiles import accessible_profile
 from app.ecology_adapter import assess_source
+from app.inventory_service import FILESYSTEM, is_filesystem, register_inventory, run_inventory
 
 router = APIRouter(prefix='/ecology', tags=['Ecology'])
 DB = Annotated[Session, Depends(get_db)]
@@ -24,6 +25,18 @@ class SourceIn(BaseModel):
     profile_id: UUID
     name: str = Field(min_length=1, max_length=150)
     source_type: str = Field(default='manual_metadata', min_length=1, max_length=50)
+
+
+class InventorySourceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    name: str = Field(min_length=1, max_length=150)
+    profile_id: UUID | None = None
+    demo: bool = True
+
+
+class InventoryScanIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    stale_days: int = Field(default=365, ge=1, le=36500)
 
 
 class AssetIn(BaseModel):
@@ -56,16 +69,21 @@ def _source(db: Session, source_id: UUID, user: User) -> DataSource:
 def _asset_dict(a: DataAsset):
     return {'id': str(a.id), 'source_id': str(a.source_id), 'path_or_name': a.path_or_name,
             'asset_type': a.asset_type, 'size_bytes': a.size_bytes, 'content_hash': a.content_hash,
-            'modified_at_source': a.modified_at_source, 'accessed_at_source': a.accessed_at_source}
+            'modified_at_source': a.modified_at_source, 'accessed_at_source': a.accessed_at_source,
+            'created_at_source': a.created_at_source, 'owner_name': a.owner_name, 'status': a.status}
 
 
 def _source_dict(s: DataSource):
     return {'id': str(s.id), 'profile_id': str(s.profile_id), 'name': s.name,
-            'source_type': s.source_type, 'last_scanned_at': s.last_scanned_at}
+            'source_type': s.source_type, 'last_scanned_at': s.last_scanned_at,
+            'is_active': s.is_active, 'inventory_directory': f'inventory-data/{s.id}' if is_filesystem(s) else None,
+            'demo': bool(s.connection_config.get('demo')) if is_filesystem(s) else False}
 
 
 @router.post('/sources', status_code=201)
 def create_source(data: SourceIn, db: DB, user: Actor):
+    if data.source_type == FILESYSTEM:
+        raise HTTPException(422, "Use the filesystem registration endpoint")
     accessible_profile(db, data.profile_id, user, writable=True)
     source = DataSource(profile_id=data.profile_id, user_id=user.id, name=data.name,
                         source_type=data.source_type, connection_config={'mode': 'manual_metadata'}, is_active=True)
@@ -88,7 +106,9 @@ def list_sources(db: DB, user: Actor, profile_id: UUID | None = None):
 
 @router.put('/sources/{source_id}/assets', status_code=200)
 def upsert_asset(source_id: UUID, data: AssetIn, db: DB, user: Actor):
-    _source(db, source_id, user)
+    source = _source(db, source_id, user)
+    if is_filesystem(source):
+        raise HTTPException(409, "Filesystem metadata can only be collected by the scanner")
     for dt in (data.modified_at_source, data.accessed_at_source):
         if dt is not None and dt.tzinfo is None:
             raise HTTPException(422, 'Datetime must contain timezone offset')
@@ -117,6 +137,15 @@ def create_assessment(source_id: UUID, data: AssessIn, db: DB, user: Actor):
     source = _source(db, source_id, user)
     if not source.is_active:
         raise HTTPException(409, 'Inactive source')
+    if is_filesystem(source):
+        source = db.scalar(select(DataSource).where(DataSource.id == source_id).with_for_update()
+                           .execution_options(populate_existing=True))
+        if source is None or not source.is_active:
+            raise HTTPException(409, 'Inactive source')
+        latest = db.scalar(select(DataScan).where(DataScan.source_id == source_id, DataScan.scan_type == 'FILESYSTEM')
+                           .order_by(DataScan.started_at.desc(), DataScan.id.desc()).limit(1))
+        if latest is None or latest.status != 'completed':
+            raise HTTPException(409, 'Complete filesystem inventory before assessment')
     return assess_source(db, source_id, stale_days=data.stale_days,
                          monthly_cost_per_gb=data.monthly_cost_per_gb,
                          annual_kwh_per_gb=data.annual_kwh_per_gb, initiated_by=user.id)
@@ -152,3 +181,55 @@ def get_assessment(assessment_id: UUID, db: DB, user: Actor):
             'recommendations': [{'type': r.recommendation_type, 'description': r.description,
                                  'asset_id': str(r.asset_id) if r.asset_id else None,
                                  'estimated_savings_bytes': r.estimated_savings_bytes} for r in recommendations]}
+
+
+def _scan_dict(scan: DataScan, *, details: bool = False):
+    item = {"id": str(scan.id), "source_id": str(scan.source_id), "status": scan.status,
+            "scan_type": scan.scan_type, "assets_found": scan.assets_found,
+            "total_size_bytes": scan.total_size_bytes, "started_at": scan.started_at,
+            "completed_at": scan.completed_at}
+    if details:
+        item["details"] = scan.scan_details
+    return item
+
+
+@router.post("/inventory/sources", status_code=201)
+def create_inventory_source(data: InventorySourceIn, db: DB, user: Actor):
+    if data.profile_id is not None:
+        accessible_profile(db, data.profile_id, user, writable=True)
+    try:
+        return _source_dict(register_inventory(db, user, data.name, data.demo, data.profile_id))
+    except OSError:
+        db.rollback()
+        raise HTTPException(503, "Inventory directory could not be created") from None
+
+
+@router.post("/sources/{source_id}/scans", status_code=201)
+def scan_inventory(source_id: UUID, data: InventoryScanIn, db: DB, user: Actor):
+    _source(db, source_id, user)
+    # Serialize scanning per source and recheck the state under the row lock.
+    source = db.scalar(select(DataSource).where(DataSource.id == source_id).with_for_update()
+                       .execution_options(populate_existing=True))
+    if source is None:
+        raise HTTPException(404, "Source not found")
+    if not is_filesystem(source) or not source.is_active:
+        raise HTTPException(409, "Active filesystem source required")
+    return _scan_dict(run_inventory(db, source, user, stale_days=data.stale_days), details=True)
+
+
+@router.get("/sources/{source_id}/scans")
+def list_inventory_scans(source_id: UUID, db: DB, user: Actor,
+                         limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
+    _source(db, source_id, user)
+    scans = db.scalars(select(DataScan).where(DataScan.source_id == source_id, DataScan.scan_type == "FILESYSTEM")
+                       .order_by(DataScan.started_at.desc(), DataScan.id.desc()).limit(limit).offset(offset)).all()
+    return [_scan_dict(scan) for scan in scans]
+
+
+@router.get("/scans/{scan_id}")
+def inventory_scan_detail(scan_id: UUID, db: DB, user: Actor):
+    scan = db.get(DataScan, scan_id)
+    if scan is None or scan.scan_type != "FILESYSTEM":
+        raise HTTPException(404, "Inventory scan not found")
+    _source(db, scan.source_id, user)
+    return _scan_dict(scan, details=True)

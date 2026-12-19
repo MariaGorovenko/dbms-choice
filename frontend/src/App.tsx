@@ -3,6 +3,7 @@ import ruRU from 'antd/locale/ru_RU'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
 import { HomePage } from './pages/HomePage'
+import { InventoryPage } from './pages/InventoryPage'
 import { AboutPage } from './pages/AboutPage'
 import { StatusPage } from './pages/StatusPage'
 import { LoginPage } from './pages/LoginPage'
@@ -44,6 +45,7 @@ export default function App() {
               <Route path="selection/:id" element={<SelectionWizardPage />} />
               <Route path="selection/:id/report" element={<SelectionReportPage />} />
               <Route path="catalog" element={<CatalogPage />} />
+              <Route path="inventory" element={<InventoryPage />} />
               <Route path="catalog/:id" element={<CatalogDetailPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route element={<RequireAdmin />}>

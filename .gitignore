@@ -56,3 +56,6 @@ frontend/test-results/
 
 # Isolated browser-test environment
 .venv-e2e/
+
+# Local data inventory files (never include in images or Git)
+inventory-data/

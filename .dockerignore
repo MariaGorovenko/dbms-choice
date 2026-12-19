@@ -9,3 +9,6 @@ __pycache__
 frontend/
 
 .venv-e2e/
+
+# Local data inventory files (never include in images or Git)
+inventory-data/
