@@ -1,5 +1,5 @@
 import { Button, Layout } from 'antd'
-import { Activity, Database, FilePlus2, History, House, LayoutDashboard, LogIn, LogOut, ShieldCheck, UserRound, UserRoundPlus } from 'lucide-react'
+import { Activity, Database, FilePlus2, History, House, Info, LayoutDashboard, LogIn, LogOut, ShieldCheck, UserRound, UserRoundPlus } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
 
@@ -21,6 +21,7 @@ export function AppLayout() {
             {user.role === 'admin' && <NavLink to="/admin" className="nav-link"><ShieldCheck size={19} /> Администрирование</NavLink>}
           </>}
           <NavLink to="/status" className="nav-link"><Activity size={19} /> Состояние системы</NavLink>
+          <NavLink to="/about" className="nav-link"><Info size={19} /> Об авторе</NavLink>
           {status === 'guest' && <>
             <NavLink to="/login" className="nav-link"><LogIn size={19} /> Войти</NavLink>
             <NavLink to="/register" className="nav-link"><UserRoundPlus size={19} /> Регистрация</NavLink>
