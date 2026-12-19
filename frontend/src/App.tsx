@@ -4,6 +4,7 @@ import { Route, Routes, useNavigate } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
 import { HomePage } from './pages/HomePage'
 import { MetadataPage } from './pages/MetadataPage'
+import { BackupPage } from './pages/BackupPage'
 import { AuditPage } from './pages/AuditPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { EcologyPage } from './pages/EcologyPage'
@@ -62,6 +63,7 @@ export default function App() {
                 <Route path="admin/values" element={<AdminPage />} />
                 <Route path="admin/users" element={<AdminUsersPage />} />
                 <Route path="admin/audit" element={<AuditPage />} />
+                <Route path="admin/backups" element={<BackupPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Result status="404" title="404" subTitle="Страница не найдена"

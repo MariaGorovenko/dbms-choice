@@ -7,5 +7,4 @@ until pgbackrest --stanza=dbms stanza-create && pgbackrest --stanza=dbms check; 
     sleep 10
 done
 echo "PGBACKREST_PREFLIGHT_PASS: stanza and WAL archive checked"
-# No automatic backups, restores or expiry in infrastructure stage 07a.
-while :; do sleep 60; done
+exec python3 /opt/dbms-backup/worker.py

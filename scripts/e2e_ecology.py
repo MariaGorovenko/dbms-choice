@@ -77,6 +77,11 @@ def main():
             assert before["estimated_cost"] is None and before["estimated_energy_kwh"] is None
             assert before["ecology_score"] == scan["details"]["summary"]["ecology_score"]
             assert before["calculation_details"]["potential_optimization_bytes"] == scan["details"]["summary"]["potential_optimization_bytes"]
+            extended = before["calculation_details"]["extended_metrics"]
+            assert extended["score"] is not None and extended["compression_ratio"] is not None
+            assert extended["compression_coverage"] == 1 and extended["weights"] == {"volume":.25,"redundancy":.25,"freshness":.25,"quality":.25}
+            expect(page.get_by_text("Взвешенная экологическая оценка (четыре группы)",exact=True)).to_be_visible()
+            passed("weighted index and measured compression",score=extended["score"],compression_ratio=extended["compression_ratio"])
             passed("actual saved assessment and unknown coefficients", assessment_id=aid, score=before["ecology_score"],
                    potential_bytes=before["calculation_details"]["potential_optimization_bytes"])
             page.get_by_label("Порог давности", exact=True).fill("600")

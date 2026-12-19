@@ -261,6 +261,9 @@ class BackupRecord(Base):
     created_at = created()
     verified_at = mapped_column(DateTime(timezone=True), nullable=True)
     restored_at = mapped_column(DateTime(timezone=True), nullable=True)
+    pending_action = mapped_column(String(20), nullable=True)
+    requested_by = fk("users", nullable=True, ondelete="SET NULL")
+    details = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     __table_args__ = (CheckConstraint("size_bytes >= 0", name="ck_backup_records_size"),
                       CheckConstraint("backup_type IN ('FULL','INCREMENTAL')", name="ck_backup_records_type"),
                       CheckConstraint("backup_type = 'INCREMENTAL' OR parent_backup_id IS NULL", name="ck_backup_records_parent"),
