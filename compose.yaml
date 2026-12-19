@@ -34,19 +34,54 @@ services:
       - ./inventory-data:/inventory
 
   db:
-    image: postgres:16-alpine
+    # Built explicitly from the current running image by scripts/prepare_backup.sh.
+    image: dbms-choice-pgbackrest:local
+    pull_policy: never
     env_file: .env
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      PGBACKREST_PG1_USER: ${POSTGRES_USER}
+      PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_CIPHER_PASS:-}
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - 'archive_command=pgbackrest --stanza=dbms archive-push "%p"'
+      - -c
+      - unix_socket_directories=/var/run/postgresql
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - postgres_socket:/var/run/postgresql
+      - backup_repository:/var/lib/pgbackrest
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
+  backup:
+    image: dbms-choice-pgbackrest:local
+    pull_policy: never
+    network_mode: none
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      PGBACKREST_PG1_USER: ${POSTGRES_USER}
+      PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_CIPHER_PASS:-}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    command: ["backup-worker", "sh", "/opt/dbms-backup/preflight.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - postgres_data:/var/lib/postgresql/data:ro
+      - postgres_socket:/var/run/postgresql:ro
+      - backup_repository:/var/lib/pgbackrest
+      - ./infra/backup:/opt/dbms-backup:ro
   redis:
     image: redis:7-alpine
     volumes:
@@ -60,3 +95,5 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  postgres_socket:
+  backup_repository:
