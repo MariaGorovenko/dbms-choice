@@ -1,10 +1,25 @@
 """SQLAlchemy adapter: analyze existing DataAsset metadata and persist an assessment."""
 from datetime import datetime, timezone
+from decimal import Decimal
+import math
 from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.models import DataAsset, DataSource, DataScan, EcologyAssessment, EcologyRecommendation
+from app.models import AuditLog, DataAsset, DataSource, DataScan, EcologyAssessment, EcologyRecommendation
 from app.ecology import AssetInfo, assess_assets
+
+
+class AssessmentRangeError(ValueError):
+    """Computed values cannot be stored in the existing PostgreSQL columns."""
+
+
+def validate_storage_range(result):
+    if result["total_size_bytes"] > 2**63 - 1:
+        raise AssessmentRangeError("Total bytes exceeds bigint")
+    for key in ("estimated_monthly_cost", "estimated_annual_energy_kwh"):
+        value = result[key]
+        if value is not None and (not math.isfinite(value) or Decimal(str(value)) > Decimal("99999999.9999")):
+            raise AssessmentRangeError("Estimate exceeds numeric(12,4)")
 
 
 def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
@@ -32,6 +47,7 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
     result = assess_assets(info, stale_days=stale_days,
                            monthly_cost_per_gb=monthly_cost_per_gb,
                            annual_kwh_per_gb=annual_kwh_per_gb)
+    validate_storage_range(result)
     if filesystem:
         result['methodology']['duplicate_retention'] = 'lexicographically first relative path'
         for item in result['recommendations']:
@@ -43,9 +59,8 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
                'content_hash': a.content_hash,
                'modified_at': a.modified_at.isoformat() if a.modified_at else None,
                'accessed_at': a.accessed_at.isoformat() if a.accessed_at else None}
-        if filesystem:
-            row.update({'asset_type': record.asset_type, 'owner_name': record.owner_name,
-                        'created_at': record.created_at_source.isoformat() if record.created_at_source else None})
+        row.update({'asset_type': record.asset_type, 'owner_name': record.owner_name,
+                    'created_at': record.created_at_source.isoformat() if record.created_at_source else None})
         snapshot.append(row)
     timestamp = datetime.now(timezone.utc)
     scan = DataScan(source_id=source_id, initiated_by=initiated_by,
@@ -80,5 +95,9 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
             estimated_savings_bytes=item['potential_bytes'], status='PROPOSED'))
     if not filesystem:
         source.last_scanned_at = timestamp
+    db.add(AuditLog(user_id=initiated_by, action="ECOLOGY_ASSESS", entity_type="ecology_assessments",
+                    entity_id=assessment.id, new_values={"source_id": str(source_id), "scan_id": str(scan.id),
+                    "stale_days": stale_days, "monthly_cost_per_gb": monthly_cost_per_gb,
+                    "annual_kwh_per_gb": annual_kwh_per_gb}))
     db.commit()
     return {'scan_id': str(scan.id), 'assessment_id': str(assessment.id), **result}

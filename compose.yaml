@@ -22,6 +22,17 @@ services:
       - ./inventory-data:/inventory
     environment:
       SSL_CERT_FILE: /etc/ssl/certs/combined-ca.pem
+  lifecycle:
+    build: .
+    env_file: .env
+    command: ["python", "-m", "app.retention_worker"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - ./inventory-data:/inventory
+
   db:
     image: postgres:16-alpine
     env_file: .env

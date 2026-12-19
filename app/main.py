@@ -9,6 +9,7 @@ from app.catalog import router as catalog_router
 from app.profiles import router as profiles_router
 from app.evaluations_api import router as evaluations_router
 from app.ecology_api import router as ecology_router
+from app.retention_api import router as retention_router
 import app.audit  # noqa: F401 - register SQLAlchemy audit listeners
 from app.requirements_workflow import router as requirements_workflow_router
 
@@ -19,6 +20,7 @@ app.include_router(catalog_router)
 app.include_router(profiles_router)
 app.include_router(evaluations_router)
 app.include_router(ecology_router)
+app.include_router(retention_router)
 app.include_router(requirements_workflow_router)
 
 

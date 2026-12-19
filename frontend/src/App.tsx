@@ -4,6 +4,8 @@ import { Route, Routes, useNavigate } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
 import { HomePage } from './pages/HomePage'
 import { InventoryPage } from './pages/InventoryPage'
+import { EcologyPage } from './pages/EcologyPage'
+import { LifecyclePage } from './pages/LifecyclePage'
 import { AboutPage } from './pages/AboutPage'
 import { StatusPage } from './pages/StatusPage'
 import { LoginPage } from './pages/LoginPage'
@@ -45,7 +47,9 @@ export default function App() {
               <Route path="selection/:id" element={<SelectionWizardPage />} />
               <Route path="selection/:id/report" element={<SelectionReportPage />} />
               <Route path="catalog" element={<CatalogPage />} />
+              <Route path="ecology" element={<EcologyPage />} />
               <Route path="inventory" element={<InventoryPage />} />
+              <Route path="lifecycle" element={<LifecyclePage />} />
               <Route path="catalog/:id" element={<CatalogDetailPage />} />
               <Route path="profile" element={<ProfilePage />} />
               <Route element={<RequireAdmin />}>

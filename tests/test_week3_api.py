@@ -170,3 +170,62 @@ def test_workflow_draft_persistence_and_ownership(ctx):
     assert restored['revision'] == r.json()['revision']
     assert restored['answers'][code]['status'] == 'confirmed'
     assert restored['context']['peak_users']['value'] == 20
+
+
+def test_ecology_dashboard_scope_actual_estimates_and_immutable_history(ctx):
+    from sqlalchemy import select
+    from app.models import AuditLog
+
+    api, session, (owner, outsider, admin) = ctx
+    pid = profile(api, owner)
+    sid = api.post('/ecology/sources', headers=owner, json={'profile_id': pid, 'name': 'Dashboard test'}).json()['id']
+    path = f'/ecology/sources/{sid}'
+    assert api.get('/ecology/overview').status_code == 401
+    empty = api.get('/ecology/overview', headers=outsider).json()
+    assert empty['sources_found'] == empty['assets_found'] == empty['total_size_bytes'] == 0
+    assert empty['users'] is None
+    old = (datetime.now(timezone.utc) - timedelta(days=500)).isoformat()
+    now = datetime.now(timezone.utc).isoformat()
+    for name, date, category, digest in [('old.csv', old, 'export', 'same'), ('copy.csv', old, 'export', 'same'),
+                                          ('recent.txt', now, 'report', None)]:
+        response = api.put(path + '/assets', headers=owner, json={'path_or_name': name, 'asset_type': category,
+                    'size_bytes': 10**9, 'modified_at_source': date, 'content_hash': digest})
+        assert response.status_code == 200, response.text
+    overview = api.get('/ecology/overview', headers=owner)
+    assert overview.status_code == 200, overview.text
+    result = overview.json()
+    assert result['sources_found'] == 1 and result['assets_found'] == 3 and result['total_size_bytes'] == 3*10**9
+    assert sum(row['size_bytes'] for row in result['categories']) == 3*10**9
+    assert result['users'] is None
+    admin_result = api.get('/ecology/overview', headers=admin).json()
+    assert any(source['id'] == sid for source in admin_result['sources'])
+    assert admin_result['users']['total'] >= 3
+    params = {'stale_days': 365, 'monthly_cost_per_gb': 4, 'annual_kwh_per_gb': 2}
+    response = api.post(path + '/assessments', headers=owner, json=params)
+    assert response.status_code == 201, response.text
+    aid = response.json()['assessment_id']
+    result = api.get(f'/ecology/assessments/{aid}', headers=owner).json()
+    assert result['assets_found'] == 3 and result['total_size_bytes'] == 3*10**9
+    assert result['duplicate_size_bytes'] == 10**9 and result['stale_size_bytes'] == 2*10**9
+    assert result['calculation_details']['potential_optimization_bytes'] == 2*10**9
+    assert result['estimated_cost'] == 12 and result['estimated_energy_kwh'] == 6
+    assert result['effect'] == {'remaining_bytes': 10**9, 'potential_monthly_savings': 8, 'potential_annual_energy_savings_kwh': 4}
+    assert {c['category'] for c in result['categories']} == {'export', 'report'}
+    assert api.get(f'/ecology/assessments/{aid}', headers=outsider).status_code == 404
+    assert session.scalar(select(AuditLog).where(AuditLog.entity_type == 'ecology_assessments',
+                    AuditLog.action == 'ECOLOGY_ASSESS', AuditLog.entity_id == uuid.UUID(aid))) is not None
+    # Refuse results that cannot fit Numeric(12,4) and do not persist them.
+    assert api.post(path + '/assessments', headers=owner, json={'monthly_cost_per_gb': 10**15}).status_code == 422
+    assert len(api.get(path + '/assessments', headers=owner).json()) == 1
+    # Change current registry, keep previous assessment entirely unchanged.
+    assert api.put(path + '/assets', headers=owner, json={'path_or_name': 'recent.txt', 'asset_type': 'backup',
+        'size_bytes': 2*10**9, 'modified_at_source': now}).status_code == 200
+    assert api.get('/ecology/overview', headers=owner).json()['total_size_bytes'] == 4*10**9
+    second = api.post(path + '/assessments', headers=owner, json={'stale_days': 600})
+    assert second.status_code == 201, second.text
+    second_detail = api.get(f"/ecology/assessments/{second.json()['assessment_id']}", headers=owner).json()
+    assert second_detail['estimated_cost'] is None and second_detail['effect']['potential_monthly_savings'] is None
+    assert api.get(f'/ecology/assessments/{aid}', headers=owner).json() == result
+    history = api.get(path + '/assessments', headers=owner).json()
+    assert len(history) == 2 and {h['stale_days'] for h in history} == {365, 600}
+    assert api.get(path + '/assessments', headers=outsider).status_code == 404

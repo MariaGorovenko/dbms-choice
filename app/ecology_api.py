@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.auth import get_db, get_current_user
 from app.models import DataSource, DataAsset, DataScan, EcologyAssessment, EcologyRecommendation, User
 from app.profiles import accessible_profile
-from app.ecology_adapter import assess_source
+from app.ecology_adapter import assess_source, AssessmentRangeError
+from app.ecology_dashboard import registry_overview, distribution, snapshot_effect
 from app.inventory_service import FILESYSTEM, is_filesystem, register_inventory, run_inventory
 
 router = APIRouter(prefix='/ecology', tags=['Ecology'])
@@ -78,6 +79,12 @@ def _source_dict(s: DataSource):
             'source_type': s.source_type, 'last_scanned_at': s.last_scanned_at,
             'is_active': s.is_active, 'inventory_directory': f'inventory-data/{s.id}' if is_filesystem(s) else None,
             'demo': bool(s.connection_config.get('demo')) if is_filesystem(s) else False}
+
+
+@router.get('/overview')
+def overview(db: DB, user: Actor):
+    result, sources = registry_overview(db, user)
+    return {**result, "sources": [_source_dict(s) for s in sources]}
 
 
 @router.post('/sources', status_code=201)
@@ -146,20 +153,28 @@ def create_assessment(source_id: UUID, data: AssessIn, db: DB, user: Actor):
                            .order_by(DataScan.started_at.desc(), DataScan.id.desc()).limit(1))
         if latest is None or latest.status != 'completed':
             raise HTTPException(409, 'Complete filesystem inventory before assessment')
-    return assess_source(db, source_id, stale_days=data.stale_days,
-                         monthly_cost_per_gb=data.monthly_cost_per_gb,
-                         annual_kwh_per_gb=data.annual_kwh_per_gb, initiated_by=user.id)
+    try:
+        return assess_source(db, source_id, stale_days=data.stale_days,
+                             monthly_cost_per_gb=data.monthly_cost_per_gb,
+                             annual_kwh_per_gb=data.annual_kwh_per_gb, initiated_by=user.id)
+    except AssessmentRangeError:
+        db.rollback()
+        raise HTTPException(422, "Assessment values exceed supported storage range") from None
 
 
 @router.get('/sources/{source_id}/assessments')
 def list_assessments(source_id: UUID, db: DB, user: Actor):
     _source(db, source_id, user)
     records = db.execute(select(EcologyAssessment, DataScan).join(DataScan, DataScan.id == EcologyAssessment.scan_id)
-                         .where(DataScan.source_id == source_id).order_by(DataScan.started_at.desc())).all()
+                         .where(DataScan.source_id == source_id).order_by(DataScan.started_at.desc(), EcologyAssessment.id.desc())).all()
     return [{'id': str(a.id), 'scan_id': str(s.id), 'created_at': a.created_at,
              'ecology_score': float(a.ecology_score) if a.ecology_score is not None else None,
              'quality_score': float(a.quality_score) if a.quality_score is not None else None,
-             'total_size_bytes': a.total_size_bytes} for a, s in records]
+             'total_size_bytes': a.total_size_bytes, 'assets_found': s.assets_found,
+             'duplicate_size_bytes': a.duplicate_size_bytes, 'stale_size_bytes': a.stale_size_bytes,
+             'potential_optimization_bytes': a.calculation_details.get('potential_optimization_bytes'),
+             'stale_days': a.calculation_details.get('methodology', {}).get('stale_days')}
+            for a, s in records]
 
 
 @router.get('/assessments/{assessment_id}')
@@ -171,7 +186,10 @@ def get_assessment(assessment_id: UUID, db: DB, user: Actor):
     _source(db, scan.source_id, user)
     recommendations = db.scalars(select(EcologyRecommendation).where(EcologyRecommendation.assessment_id == a.id)
                                  .order_by(EcologyRecommendation.created_at, EcologyRecommendation.id)).all()
-    return {'id': str(a.id), 'scan_id': str(scan.id), 'total_size_bytes': a.total_size_bytes,
+    return {'id': str(a.id), 'scan_id': str(scan.id), 'source_id': str(scan.source_id),
+            'created_at': a.created_at, 'assets_found': scan.assets_found, 'total_size_bytes': a.total_size_bytes,
+            'categories': distribution(a.calculation_details.get('snapshot')),
+            'effect': snapshot_effect(a.calculation_details, a.total_size_bytes),
             'duplicate_size_bytes': a.duplicate_size_bytes, 'stale_size_bytes': a.stale_size_bytes,
             'quality_score': float(a.quality_score) if a.quality_score is not None else None,
             'ecology_score': float(a.ecology_score) if a.ecology_score is not None else None,
