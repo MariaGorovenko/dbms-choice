@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ConfigProvider } from 'antd'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { InventoryPage } from './InventoryPage'
 import { inventoryApi, type InventorySource, type ScanDetail } from '../api/inventory'
@@ -32,7 +33,7 @@ describe('inventory page', () => {
     vi.mocked(inventoryApi.detail).mockResolvedValue(result)
     vi.mocked(inventoryApi.assets).mockResolvedValue([])
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(<ConfigProvider theme={{ token: { motion: false } }}><QueryClientProvider client={client}><InventoryPage /></QueryClientProvider></ConfigProvider>)
+    render(<ConfigProvider theme={{ token: { motion: false } }}><QueryClientProvider client={client}><MemoryRouter><InventoryPage /></MemoryRouter></QueryClientProvider></ConfigProvider>)
     fireEvent.change(screen.getByRole('textbox', { name: 'Название источника' }), { target: { value: 'Test' } })
     fireEvent.click(screen.getByRole('button', { name: 'Зарегистрировать источник' }))
     await waitFor(() => expect(inventoryApi.create).toHaveBeenCalledWith('Test', true), timeout)

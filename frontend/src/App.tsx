@@ -3,6 +3,8 @@ import ruRU from 'antd/locale/ru_RU'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import { AppLayout } from './layouts/AppLayout'
 import { HomePage } from './pages/HomePage'
+import { MetadataPage } from './pages/MetadataPage'
+import { AuditPage } from './pages/AuditPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { EcologyPage } from './pages/EcologyPage'
 import { LifecyclePage } from './pages/LifecyclePage'
@@ -49,6 +51,7 @@ export default function App() {
               <Route path="catalog" element={<CatalogPage />} />
               <Route path="ecology" element={<EcologyPage />} />
               <Route path="inventory" element={<InventoryPage />} />
+              <Route path="metadata" element={<MetadataPage />} />
               <Route path="lifecycle" element={<LifecyclePage />} />
               <Route path="catalog/:id" element={<CatalogDetailPage />} />
               <Route path="profile" element={<ProfilePage />} />
@@ -58,6 +61,7 @@ export default function App() {
                 <Route path="admin/criteria" element={<AdminPage />} />
                 <Route path="admin/values" element={<AdminPage />} />
                 <Route path="admin/users" element={<AdminUsersPage />} />
+                <Route path="admin/audit" element={<AuditPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Result status="404" title="404" subTitle="Страница не найдена"

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { matchesMetadata } from '../features/ecology/assetFilters'
 import { Alert, Button, Card, Checkbox, Col, Empty, Input, InputNumber, Row, Select, Space, Statistic, Table, Tag, Typography } from 'antd'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { inventoryApi, inventoryError, type Asset, type Scan, type SnapshotFile } from '../api/inventory'
@@ -34,6 +36,8 @@ export function InventoryPage() {
   const [historyId, setHistoryId] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('all')
+  const [minimum, setMinimum] = useState<number | null>(null)
+  const [accessBefore, setAccessBefore] = useState('')
   const sources = useQuery({ queryKey: ['inventory', user?.id, 'sources'], queryFn: ({ signal }) => inventoryApi.sources(signal), retry: false })
   const source = sources.data?.find(s => s.id === chosen) ?? sources.data?.[0]
   const sourceId = source?.id ?? ''
@@ -68,12 +72,12 @@ export function InventoryPage() {
   const selected = detail.data
   const summary = selected?.details.summary
   const visibleAssets = (assets.data ?? []).filter(row =>
-    (status === 'all' || row.status === status) && `${row.path_or_name} ${row.owner_name ?? ''} ${fileCategory(row.asset_type)}`.toLowerCase().includes(search.trim().toLowerCase()))
+    (status === 'all' || row.status === status) && matchesMetadata(row, minimum, accessBefore) && `${row.path_or_name} ${row.owner_name ?? ''} ${fileCategory(row.asset_type)}`.toLowerCase().includes(search.trim().toLowerCase()))
 
   return <section className="page-stack">
     <div><Typography.Title level={2}>Инвентаризация данных</Typography.Title>
       <Typography.Paragraph type="secondary">Сбор метаданных и контрольных сумм файлов из выделенного каталога. Сканирование не изменяет содержимое и не удаляет файлы.</Typography.Paragraph></div>
-    <Card title="Новый источник">
+    <Card title="Новый источник" extra={<Link to="/metadata">Ручной реестр метаданных</Link>}>
       <Space wrap>
         <Input aria-label="Название источника" placeholder="Название источника" value={name} onChange={e => setName(e.target.value)} maxLength={150} disabled={busy} />
         <Checkbox checked={demo} onChange={e => setDemo(e.target.checked)} disabled={busy}>Создать демонстрационные файлы</Checkbox>
@@ -85,7 +89,7 @@ export function InventoryPage() {
       <Card title="Источники данных">
         <Space orientation="vertical" style={{ width: '100%' }}>
           {source ? <>
-            <Select aria-label="Источник данных" value={sourceId} disabled={busy} onChange={id => { setChosen(id); setHistoryId(''); setSearch(''); setStatus('all'); scan.reset() }}
+            <Select aria-label="Источник данных" value={sourceId} disabled={busy} onChange={id => { setChosen(id); setHistoryId(''); setSearch(''); setStatus('all'); setMinimum(null); setAccessBefore(''); scan.reset() }}
               options={sources.data?.map(s => ({ value: s.id, label: `${s.name}${s.demo ? ' (демо)' : ''}` }))} style={{ width: '100%' }} />
             <Typography.Text>Локальная папка: <Typography.Text code copyable>{source.inventory_directory}</Typography.Text></Typography.Text>
             <Typography.Text type="secondary">Последнее сканирование: {date(source.last_scanned_at)}</Typography.Text>
@@ -101,6 +105,8 @@ export function InventoryPage() {
       <Card title="Текущий реестр файлов">
         <Space wrap style={{ marginBottom: 12 }}>
           <Input.Search aria-label="Поиск по метаданным" allowClear placeholder="Имя, тип или владелец" value={search} onChange={e => setSearch(e.target.value)} />
+          <InputNumber aria-label="Минимальный объем (Б)" placeholder="Объем от, Б" min={0} precision={0} value={minimum} onChange={setMinimum} />
+          <label>Обращение до (UTC) <Input type="date" aria-label="Обращение до" value={accessBefore} onChange={e => setAccessBefore(e.target.value)} /></label>
           <Select aria-label="Статус файла" value={status} onChange={setStatus} options={[{ value: 'all', label: 'Все статусы' }, { value: 'ACTIVE', label: 'В наличии' }, { value: 'MISSING', label: 'Отсутствует' }, { value: 'UNVERIFIED', label: 'Не проверен' }, { value: 'ARCHIVED', label: 'В архиве' }, { value: 'DELETED', label: 'Удален' }]} />
         </Space>
         {assets.isError ? <Alert type="error" title={inventoryError(assets.error)} action={<Button onClick={() => void assets.refetch()}>Повторить</Button>} /> :

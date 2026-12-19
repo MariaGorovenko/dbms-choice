@@ -1,7 +1,7 @@
 """Authenticated metadata registry, restricted inventory and ecology assessments."""
 from datetime import datetime
 from typing import Annotated
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import get_db, get_current_user
-from app.models import DataSource, DataAsset, DataScan, EcologyAssessment, EcologyRecommendation, User
+from app.models import AuditLog, DataSource, DataAsset, DataScan, EcologyAssessment, EcologyRecommendation, SystemProfile, User
 from app.profiles import accessible_profile
 from app.ecology_adapter import assess_source, AssessmentRangeError
 from app.ecology_dashboard import registry_overview, distribution, snapshot_effect
@@ -23,7 +23,7 @@ Actor = Annotated[User, Depends(get_current_user)]
 
 class SourceIn(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    profile_id: UUID
+    profile_id: UUID | None = None
     name: str = Field(min_length=1, max_length=150)
     source_type: str = Field(default='manual_metadata', min_length=1, max_length=50)
 
@@ -42,10 +42,12 @@ class InventoryScanIn(BaseModel):
 
 class AssetIn(BaseModel):
     model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
-    path_or_name: str = Field(min_length=1)
+    path_or_name: str = Field(min_length=1, max_length=1024)
     asset_type: str = Field(default='file', min_length=1, max_length=30)
-    size_bytes: int = Field(ge=0)
+    size_bytes: int = Field(ge=0, le=2**63 - 1)
     content_hash: str | None = Field(default=None, max_length=128)
+    owner_name: str | None = Field(default=None, max_length=255)
+    created_at_source: datetime | None = None
     modified_at_source: datetime | None = None
     accessed_at_source: datetime | None = None
 
@@ -91,10 +93,20 @@ def overview(db: DB, user: Actor):
 def create_source(data: SourceIn, db: DB, user: Actor):
     if data.source_type == FILESYSTEM:
         raise HTTPException(422, "Use the filesystem registration endpoint")
-    accessible_profile(db, data.profile_id, user, writable=True)
-    source = DataSource(profile_id=data.profile_id, user_id=user.id, name=data.name,
+    profile_id = data.profile_id
+    if profile_id is None:
+        profile = SystemProfile(id=uuid4(), user_id=user.id, name=data.name,
+                                scenario_type="ecology_inventory", description="Ручной реестр", is_template=False)
+        db.add(profile)
+        db.flush()
+        profile_id = profile.id
+    else:
+        accessible_profile(db, profile_id, user, writable=True)
+    source = DataSource(id=uuid4(), profile_id=profile_id, user_id=user.id, name=data.name,
                         source_type=data.source_type, connection_config={'mode': 'manual_metadata'}, is_active=True)
     db.add(source)
+    db.add(AuditLog(user_id=user.id, action="CREATE", entity_type="data_sources", entity_id=source.id,
+                    new_values={"name": data.name, "source_type": data.source_type}))
     db.commit()
     db.refresh(source)
     return _source_dict(source)
@@ -111,24 +123,80 @@ def list_sources(db: DB, user: Actor, profile_id: UUID | None = None):
     return [_source_dict(s) for s in db.scalars(stmt.order_by(DataSource.name, DataSource.id)).all()]
 
 
-@router.put('/sources/{source_id}/assets', status_code=200)
-def upsert_asset(source_id: UUID, data: AssetIn, db: DB, user: Actor):
+def _manual_source(db, source_id, user):
     source = _source(db, source_id, user)
-    if is_filesystem(source):
-        raise HTTPException(409, "Filesystem metadata can only be collected by the scanner")
-    for dt in (data.modified_at_source, data.accessed_at_source):
+    if is_filesystem(source) or source.connection_config.get("mode") != "manual_metadata":
+        raise HTTPException(409, "Only manual metadata can be edited")
+    # Serialize manual writes and assessment snapshots for the same source.
+    return db.scalar(select(DataSource).where(DataSource.id == source_id).with_for_update())
+
+
+def _asset_values(data):
+    for dt in (data.created_at_source, data.modified_at_source, data.accessed_at_source):
         if dt is not None and dt.tzinfo is None:
             raise HTTPException(422, 'Datetime must contain timezone offset')
-    asset = db.scalar(select(DataAsset).where(DataAsset.source_id == source_id,
-                                             DataAsset.path_or_name == data.path_or_name))
-    if asset is None:
-        asset = DataAsset(source_id=source_id)
-        db.add(asset)
-    for key, value in data.model_dump().items():
+    return data.model_dump()
+
+
+def _manual_write(db, user, asset, data, action):
+    old = None if action == "CREATE" else _asset_dict(asset)
+    for key, value in _asset_values(data).items():
         setattr(asset, key, value)
-    db.commit()
+    from fastapi.encoders import jsonable_encoder
+    db.add(AuditLog(user_id=user.id, action=action, entity_type="data_assets", entity_id=asset.id,
+                    old_values=jsonable_encoder(old), new_values=jsonable_encoder(data.model_dump())))
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "An object with this name already exists") from None
     db.refresh(asset)
     return _asset_dict(asset)
+
+
+@router.put('/sources/{source_id}/assets', status_code=200)
+def upsert_asset(source_id: UUID, data: AssetIn, db: DB, user: Actor):
+    _manual_source(db, source_id, user)
+    asset = db.scalar(select(DataAsset).where(DataAsset.source_id == source_id,
+                                             DataAsset.path_or_name == data.path_or_name))
+    action = "UPDATE" if asset is not None else "CREATE"
+    if asset is None:
+        asset = DataAsset(id=uuid4(), source_id=source_id, status="ACTIVE")
+        db.add(asset)
+    return _manual_write(db, user, asset, data, action)
+
+
+@router.post('/sources/{source_id}/assets', status_code=201)
+def create_asset(source_id: UUID, data: AssetIn, db: DB, user: Actor):
+    _manual_source(db, source_id, user)
+    asset = DataAsset(id=uuid4(), source_id=source_id, status="ACTIVE")
+    db.add(asset)
+    return _manual_write(db, user, asset, data, "CREATE")
+
+
+@router.put('/sources/{source_id}/assets/{asset_id}')
+def update_asset(source_id: UUID, asset_id: UUID, data: AssetIn, db: DB, user: Actor):
+    _manual_source(db, source_id, user)
+    asset = db.get(DataAsset, asset_id)
+    if asset is None or asset.source_id != source_id:
+        raise HTTPException(404, "Object not found")
+    return _manual_write(db, user, asset, data, "UPDATE")
+
+
+@router.delete('/sources/{source_id}/assets/{asset_id}', status_code=204)
+def delete_asset(source_id: UUID, asset_id: UUID, db: DB, user: Actor):
+    _manual_source(db, source_id, user)
+    asset = db.get(DataAsset, asset_id)
+    if asset is None or asset.source_id != source_id:
+        raise HTTPException(404, "Object not found")
+    # Do not alter historical recommendation links (ON DELETE SET NULL).
+    if db.scalar(select(EcologyRecommendation.id).where(EcologyRecommendation.asset_id == asset_id).limit(1)):
+        raise HTTPException(409, "Object is referenced by a historical recommendation")
+    from fastapi.encoders import jsonable_encoder
+    db.add(AuditLog(user_id=user.id, action="DELETE", entity_type="data_assets", entity_id=asset.id,
+                    old_values=jsonable_encoder(_asset_dict(asset))))
+    db.delete(asset)
+    db.commit()
 
 
 @router.get('/sources/{source_id}/assets')
@@ -144,11 +212,11 @@ def create_assessment(source_id: UUID, data: AssessIn, db: DB, user: Actor):
     source = _source(db, source_id, user)
     if not source.is_active:
         raise HTTPException(409, 'Inactive source')
+    source = db.scalar(select(DataSource).where(DataSource.id == source_id).with_for_update()
+                       .execution_options(populate_existing=True))
+    if source is None or not source.is_active:
+        raise HTTPException(409, 'Inactive source')
     if is_filesystem(source):
-        source = db.scalar(select(DataSource).where(DataSource.id == source_id).with_for_update()
-                           .execution_options(populate_existing=True))
-        if source is None or not source.is_active:
-            raise HTTPException(409, 'Inactive source')
         latest = db.scalar(select(DataScan).where(DataScan.source_id == source_id, DataScan.scan_type == 'FILESYSTEM')
                            .order_by(DataScan.started_at.desc(), DataScan.id.desc()).limit(1))
         if latest is None or latest.status != 'completed':
