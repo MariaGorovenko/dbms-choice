@@ -16,6 +16,7 @@ import { SelectionWizardPage } from './pages/SelectionWizardPage'
 import { SelectionReportPage } from './pages/SelectionReportPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { CatalogDetailPage } from './pages/CatalogDetailPage'
+import { AdminUsersPage } from './pages/AdminUsersPage'
 import { AdminPage } from './pages/AdminPage'
 import { AuthProvider } from './features/auth/AuthProvider'
 import { GuestOnly, RequireAdmin, RequireAuth } from './features/auth/guards'
@@ -50,6 +51,7 @@ export default function App() {
                 <Route path="admin/dbms" element={<AdminPage />} />
                 <Route path="admin/criteria" element={<AdminPage />} />
                 <Route path="admin/values" element={<AdminPage />} />
+                <Route path="admin/users" element={<AdminUsersPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Result status="404" title="404" subTitle="Страница не найдена"
