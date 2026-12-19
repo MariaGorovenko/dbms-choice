@@ -5,12 +5,13 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import get_db, get_current_user, require_role
+from app.catalog_cache import cached_reference
 from app.models import DBMS, Criterion, DBMSCriterion, ProfileRequirement, User
 
 router = APIRouter(tags=["Catalog"])
@@ -96,6 +97,10 @@ class CriterionOut(CriterionInput):
     id: UUID
 
 
+DBMS_LIST = TypeAdapter(list[DBMSOut])
+CRITERION_LIST = TypeAdapter(list[CriterionOut])
+
+
 class ValueInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     value_numeric: Decimal | None = None
@@ -152,7 +157,12 @@ def list_dbms(db: DB, _: Authenticated, q: str | None = None, active: bool | Non
         stmt = stmt.where(DBMS.is_active == active)
     sort_col = DBMS.created_at if sort == "created_at" else DBMS.name
     order = sort_col.desc() if descending else sort_col.asc()
-    return db.scalars(stmt.order_by(order, DBMS.id).offset(offset).limit(limit)).all()
+    def load():
+        return db.scalars(stmt.order_by(order, DBMS.id).offset(offset).limit(limit)).all()
+    # Cache only the first unfiltered reference page; arbitrary searches stay in PostgreSQL.
+    if not q and active is None and offset == 0:
+        return cached_reference(db, "dbms", {"limit": limit, "sort": sort, "descending": descending}, DBMS_LIST, load)
+    return load()
 
 
 @router.post("/dbms", response_model=DBMSOut, status_code=201)
@@ -196,7 +206,11 @@ def list_criteria(db: DB, _: Authenticated, q: str | None = None, category: str 
         stmt = stmt.where(Criterion.category == category)
     sort_col = Criterion.name if sort == "name" else Criterion.code
     order = sort_col.desc() if descending else sort_col.asc()
-    return db.scalars(stmt.order_by(order, Criterion.id).offset(offset).limit(limit)).all()
+    def load():
+        return db.scalars(stmt.order_by(order, Criterion.id).offset(offset).limit(limit)).all()
+    if not q and not category and offset == 0:
+        return cached_reference(db, "criteria", {"limit": limit, "sort": sort, "descending": descending}, CRITERION_LIST, load)
+    return load()
 
 
 @router.post("/criteria", response_model=CriterionOut, status_code=201)

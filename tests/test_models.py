@@ -9,11 +9,11 @@ EXPECTED = {
     'evaluation_results', 'data_sources', 'data_assets',
     'data_scans', 'ecology_assessments',
     'ecology_recommendations', 'retention_policies',
-    'backup_records', 'requirement_drafts', 'workflow_evaluations',
+    'backup_records', 'requirement_drafts', 'workflow_evaluations', 'catalog_cache_revision',
 }
 
 
-def test_all_18_tables_registered():
+def test_all_19_tables_registered():
     assert set(Base.metadata.tables) == EXPECTED
 
 
@@ -24,4 +24,4 @@ def test_all_foreign_keys_resolve():
 
 
 def test_schema_can_be_sorted_for_creation():
-    assert len(Base.metadata.sorted_tables) == 18
+    assert len(Base.metadata.sorted_tables) == len(EXPECTED)

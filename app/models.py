@@ -265,3 +265,11 @@ class BackupRecord(Base):
                       CheckConstraint("backup_type IN ('FULL','INCREMENTAL')", name="ck_backup_records_type"),
                       CheckConstraint("backup_type = 'INCREMENTAL' OR parent_backup_id IS NULL", name="ck_backup_records_parent"),
                       CheckConstraint("parent_backup_id IS NULL OR parent_backup_id <> id", name="ck_backup_records_no_self_parent"))
+
+
+class CatalogCacheRevision(Base):
+    """Single database-backed revision; changes invalidate reference caches."""
+    __tablename__ = "catalog_cache_revision"
+    id = mapped_column(Integer, primary_key=True)
+    version = mapped_column(UUID(as_uuid=True), nullable=False, server_default=text("gen_random_uuid()"))
+    __table_args__ = (CheckConstraint("id = 1", name="ck_catalog_cache_revision_singleton"),)
