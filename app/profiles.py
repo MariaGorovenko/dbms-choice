@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_db, get_current_user
 from app.catalog import commit_or_409, get_or_404
-from app.models import Criterion, ProfileRequirement, SystemProfile, User
+from app.models import Criterion, DataSource, ProfileRequirement, SystemProfile, User
 
 router = APIRouter(prefix="/profiles", tags=["Profiles"])
 DB = Annotated[Session, Depends(get_db)]
@@ -125,7 +125,14 @@ def update_profile(profile_id: UUID, data: ProfilePatch, db: DB, user: CurrentUs
 
 @router.delete("/{profile_id}", status_code=204)
 def delete_profile(profile_id: UUID, db: DB, user: CurrentUser):
-    obj = accessible_profile(db, profile_id, user, writable=True)
+    accessible_profile(db, profile_id, user, writable=True)
+    # Lock the parent before checking references. A concurrent FK insertion
+    # cannot bypass the guard and then be removed by ON DELETE CASCADE.
+    obj = db.scalar(select(SystemProfile).where(SystemProfile.id == profile_id).with_for_update())
+    if obj is None:
+        raise HTTPException(404, "Record not found")
+    if db.scalar(select(DataSource.id).where(DataSource.profile_id == profile_id).limit(1)) is not None:
+        raise HTTPException(409, "Profile contains a data source; deletion would remove its registry and history")
     db.delete(obj)
     commit_or_409(db)
 

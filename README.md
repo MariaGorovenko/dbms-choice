@@ -2,21 +2,70 @@
 
 Система обоснованного выбора СУБД для информационной системы предприятия. FastAPI, PostgreSQL 16, Redis 7, React/TypeScript/Vite/Ant Design, Nginx, GigaChat. Пять этапов подбора, объяснимый рейтинг, исторические снимки, каталог и административная панель.
 
-## Быстрый запуск (Docker Compose)
+## Запуск (Docker Compose)
 
-В корне проекта создайте `.env` на основе `.env.example`, если он ещё не существует. Установите собственные пароли и `JWT_SECRET_KEY`, согласуйте `DATABASE_URL` с параметрами PostgreSQL. Для ручного режима можно указать `LLM_ENABLED=false`; для GigaChat нужны действующие учётные данные. Compose монтирует локальный файл `certs/combined-ca.pem`: подготовьте его до запуска (системные доверенные CA и, для GigaChat, необходимые российские доверенные CA). Не публикуйте `.env` и секреты. `frontend/package-lock.json` должен быть сохранён в Git.
+### Уже настроенная установка
+
+Если финальная версия уже работает, не переинициализируйте PostgreSQL, не меняйте
+ключ шифрования и не повторяйте seed/import. Используйте прежний .env, локальный
+образ dbms-choice-pgbackrest:local и имеющиеся тома.
 
 ```bash
+docker compose up -d
+docker compose ps
+curl -fsS http://localhost:3000/api/health
+```
+
+При обновлении старой установки с обычным PostgreSQL 16 воспользуйтесь
+[инструкцией перехода](docs/backup_infrastructure.md), которая включает
+страховочный дамп. Не применяйте раздел чистой установки к имеющимся данным.
+
+### Чистая установка (новый каталог, новые тома, без существующей БД)
+
+Создайте .env из .env.example. Задайте собственный пароль PostgreSQL (и
+соответствующий DATABASE_URL), JWT_SECRET_KEY не короче 32 символов и ключ
+репозитория. Не выводите ключи в терминал, не включайте их в Git или архивы.
+Для ручного режима установите LLM_ENABLED=false; для GigaChat нужны собственные
+действующие учетные данные.
+
+```bash
+# Только для новой установки без существующего репозитория!
+umask 077
+test -f .env
+if ! grep -q '^BACKUP_CIPHER_PASS=' .env; then
+  printf '\nBACKUP_CIPHER_PASS=%s\n' "$(openssl rand -hex 32)" >> .env
+fi
+chmod 600 .env
+mkdir -p inventory-data
+# Подготовить CA bundle, если его еще нет:
+# macOS: cat /etc/ssl/cert.pem certs/russian-ca.pem > certs/combined-ca.pem
+# Linux: cat /etc/ssl/certs/ca-certificates.crt certs/russian-ca.pem > certs/combined-ca.pem
+test -s certs/combined-ca.pem
+docker build --build-arg POSTGRES_BASE=postgres:16-alpine -t dbms-choice-pgbackrest:local infra/backup
 docker compose build api frontend
 docker compose up -d --wait db redis
 docker compose run --rm api alembic upgrade head
 docker compose run --rm api python -m app.seed
 docker compose run --rm api python -m app.extend_catalog --apply
-docker compose up -d --build api frontend
-curl -fsS http://localhost:3000/api/health
+docker compose run --rm api python -m app.import_verified_catalog --replace-seed-values
 ```
 
-Инициализация добавляет отсутствующие базовые записи, но не подтверждает их достоверность. На уже инициализированной БД повторно запускать seed не требуется. Веб-интерфейс: http://localhost:3000; Swagger: http://localhost:8000/docs. Для создания первого администратора: `docker compose exec api python -m app.bootstrap_admin --email admin@example.com --name Administrator`.
+Проверьте, что предварительный импорт не заблокирован (blocked=false, нет
+конфликтов). Затем выполните только на этой новой установке:
+
+```bash
+docker compose run --rm api python -m app.import_verified_catalog --apply --replace-seed-values
+docker compose up -d api frontend lifecycle backup
+docker compose logs --tail=30 backup
+curl -fsS http://localhost:3000/api/health
+docker compose exec api python -m app.bootstrap_admin --email admin@example.com --name Administrator
+```
+
+Ожидаются PGBACKREST_PREFLIGHT_PASS и BACKUP_WORKER_READY в журнале backup;
+каталог после импорта содержит 89 подтвержденных значений из 125.
+Веб-интерфейс: http://localhost:3000; Swagger: http://localhost:8000/docs.
+Подробности: [каталог](docs/catalog_verification.md),
+[итоговая приемка](docs/system_acceptance.md). Не пересоздавайте рабочие тома.
 
 ### Остановка и тестирование
 

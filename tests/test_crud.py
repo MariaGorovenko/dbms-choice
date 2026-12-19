@@ -87,3 +87,29 @@ def test_profiles_ownership_requirements_and_templates(ctx):
     assert api.delete(f"/profiles/{pid}/requirements/{c}", headers=outsider).status_code == 404
     assert api.delete(f"/profiles/{pid}", headers=analyst).status_code == 204
     assert api.get(f"/profiles/{pid}", headers=analyst).status_code == 404
+
+
+def test_profile_deletion_preserves_ecology_registry_and_history(ctx):
+    api, _, admin, analyst, outsider = ctx
+    p = api.post("/profiles", json={"name": "Protected history", "scenario_type": "ecology_inventory"}, headers=analyst)
+    assert p.status_code == 201, p.text
+    pid = p.json()["id"]
+    source = api.post("/ecology/sources", json={"name": "Protected source", "profile_id": pid}, headers=analyst)
+    assert source.status_code == 201, source.text
+    sid = source.json()["id"]
+    path = f"/ecology/sources/{sid}"
+    asset = api.post(path + "/assets", json={"path_or_name": "report.json", "size_bytes": 123}, headers=analyst)
+    assert asset.status_code == 201, asset.text
+    assessment = api.post(path + "/assessments", json={}, headers=analyst)
+    assert assessment.status_code == 201, assessment.text
+    aid = assessment.json()["assessment_id"]
+    detail = f"/ecology/assessments/{aid}"
+    before = api.get(detail, headers=analyst)
+    assert before.status_code == 200, before.text
+    assert api.delete(f"/profiles/{pid}", headers=outsider).status_code == 404
+    assert api.delete(f"/profiles/{pid}", headers=analyst).status_code == 409
+    assert api.delete(f"/profiles/{pid}", headers=admin).status_code == 409
+    assert api.get(f"/profiles/{pid}", headers=analyst).status_code == 200
+    assert api.get(path + "/assets", headers=analyst).json() == [asset.json()]
+    after = api.get(detail, headers=analyst)
+    assert after.status_code == 200 and after.json() == before.json()
