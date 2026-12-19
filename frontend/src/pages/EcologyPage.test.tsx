@@ -46,7 +46,7 @@ describe('ecology dashboard', () => {
     })
     const button = await screen.findByRole('button', { name: 'Выполнить экологическую оценку' }, timeout)
     fireEvent.click(button)
-    await waitFor(() => expect(ecologyApi.assess).toHaveBeenCalledWith('s', { stale_days: 365, monthly_cost_per_gb: null, annual_kwh_per_gb: null }), timeout)
+    await waitFor(() => expect(ecologyApi.assess).toHaveBeenCalledWith('s', { stale_days: 365, monthly_cost_per_gb: null, annual_kwh_per_gb: null, volume_budget_gb: 1 }), timeout)
     expect(await screen.findByText('Экологическая оценка — сохраненный снимок', {}, timeout)).toBeInTheDocument()
     expect(screen.getByText('Проверить demo.csv')).toBeInTheDocument()
     expect(screen.getByText('Кандидаты без двойного учета')).toBeInTheDocument()

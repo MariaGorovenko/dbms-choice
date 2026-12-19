@@ -7,6 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.models import AuditLog, DataAsset, DataSource, DataScan, EcologyAssessment, EcologyRecommendation
 from app.ecology import AssetInfo, assess_assets
+from app.ecology_extended import extended_metrics
+from app.retention import policies
 
 
 class AssessmentRangeError(ValueError):
@@ -25,7 +27,7 @@ def validate_storage_range(result):
 def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
                   monthly_cost_per_gb: float | None = None,
                   annual_kwh_per_gb: float | None = None,
-                  initiated_by: UUID | None = None) -> dict:
+                  initiated_by: UUID | None = None, volume_budget_gb: float | None = 1) -> dict:
     """Creates an assessment for a registered source; does not crawl external data.
 
     Caller must authorize access to the source BEFORE invoking this function.
@@ -63,6 +65,15 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
                     'created_at': record.created_at_source.isoformat() if record.created_at_source else None})
         snapshot.append(row)
     timestamp = datetime.now(timezone.utc)
+    compressed = {}
+    if filesystem:
+        latest = db.scalar(select(DataScan).where(DataScan.source_id == source_id, DataScan.scan_type == "FILESYSTEM")
+                           .order_by(DataScan.started_at.desc(), DataScan.id.desc()).limit(1))
+        if latest is not None and latest.status == "completed":
+            compressed = {(r["path"], r["content_hash"], r["size_bytes"]): r["compressed_bytes"]
+                          for r in latest.scan_details.get("snapshot", []) if r.get("compressed_bytes") is not None}
+    extra = extended_metrics(assets, result, now=timestamp, budget_gb=volume_budget_gb,
+                             stale_days=stale_days, rules=policies(db, source_id), compressed=compressed)
     scan = DataScan(source_id=source_id, initiated_by=initiated_by,
                     scan_type='METADATA', status='completed',
                     assets_found=result['assets_found'], total_size_bytes=result['total_size_bytes'],
@@ -84,7 +95,7 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
             'cost_period': 'month', 'energy_period': 'year',
             'monthly_cost_per_gb': monthly_cost_per_gb,
             'annual_kwh_per_gb': annual_kwh_per_gb,
-            'snapshot': snapshot
+            'snapshot': snapshot, 'extended_metrics': extra
         })
     db.add(assessment)
     db.flush()
@@ -100,4 +111,4 @@ def assess_source(db: Session, source_id: UUID, *, stale_days: int = 365,
                     "stale_days": stale_days, "monthly_cost_per_gb": monthly_cost_per_gb,
                     "annual_kwh_per_gb": annual_kwh_per_gb}))
     db.commit()
-    return {'scan_id': str(scan.id), 'assessment_id': str(assessment.id), **result}
+    return {'scan_id': str(scan.id), 'assessment_id': str(assessment.id), 'extended_metrics': extra, **result}

@@ -52,6 +52,8 @@ function HistoryChart({ history }: { history: HistoryItem[] }) {
 function AssessmentView({ data }: { data: Assessment }) {
   const details = data.calculation_details
   const potential = details.potential_optimization_bytes
+  const extended = details.extended_metrics
+  const pct = (v: number | null | undefined) => format(v == null ? null : v*100, "%")
   const model = details.methodology
   const eco = data.total_size_bytes ? scorePercent(data.ecology_score, data.assets_found) : null
   return <>
@@ -79,6 +81,27 @@ function AssessmentView({ data }: { data: Assessment }) {
         </Col>
       </Row>
     </Card>
+    {extended && <Card title="Взвешенная экологическая оценка (четыре группы)">
+      <Row gutter={[12,12]}>
+        <Stat label="Интегральный индекс" value={pct(extended.score)} />
+        <Stat label="Объем (относительно бюджета)" value={pct(extended.components.volume)} />
+        <Stat label="Избыточность" value={pct(extended.components.redundancy)} />
+        <Stat label="Актуальность" value={pct(extended.components.freshness)} />
+        <Stat label="Качество метаданных" value={pct(extended.components.quality)} />
+        <Stat label="Доля резервных копий" value={pct(extended.backup_share)} />
+        <Stat label="Доля прежних версий" value={pct(extended.older_version_share)} />
+        <Stat label="Сжатый / исходный объем (gzip)" value={pct(extended.compression_ratio)} />
+        <Stat label="Охват измерения сжимаемости" value={pct(extended.compression_coverage)} />
+        <Stat label="Средний возраст, дней" value={format(extended.mean_age_days)} />
+        <Stat label="Максимальный возраст, дней" value={format(extended.max_age_days)} />
+        <Stat label="Неактуальные (с известной датой)" value={pct(extended.stale_share_of_known)} />
+        <Stat label="Просроченные (охваченные политиками)" value={pct(extended.expired_share_of_covered)} />
+        <Stat label="Неполные метаданные" value={pct(extended.missing_metadata_share)} />
+        <Stat label="Ошибки формата хеша или дат" value={pct(extended.invalid_metadata_share)} />
+        <Stat label="Противоречивые даты" value={pct(extended.inconsistent_date_share)} />
+      </Row>
+      <Typography.Paragraph type="secondary">Равные веса групп (по 0,25); бюджет объема {format(extended.budget_gb,' ГБ')} — условный предел хранения. Если хотя бы одна группа неизвестна, индекс отсутствует. Возраст от даты создания: доступно {extended.known_age_objects} объектов; давность: {extended.known_freshness_objects}; сроки хранения: {extended.retention_covered_objects}. Сжимаемость измеряется при безопасном сканировании gzip в памяти. Качество оценивает только доступность метаданных и формат хеша/дат, не содержимое. Исходный индекс E и рейтинг СУБД не изменяются.</Typography.Paragraph>
+    </Card>}
     <Card title="Ожидаемый эффект оптимизации">
       <Row gutter={[12,12]}>
         <Stat label="Потенциально высвобождаемый объем" value={potential == null ? 'Нет данных' : bytes(potential)} />
@@ -116,6 +139,7 @@ export function EcologyPage() {
   const [days, setDays] = useState<number | null>(365)
   const [cost, setCost] = useState<number | null>(null)
   const [energy, setEnergy] = useState<number | null>(null)
+  const [budget, setBudget] = useState<number | null>(1)
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -140,7 +164,7 @@ export function EcologyPage() {
         setNotice(result.status === 'completed' ? 'Сканирование завершено. Можно выполнить оценку.' : 'Сканирование неполное или неуспешное. Подробности в инвентаризации.')
         await qc.invalidateQueries({ queryKey: ['inventory', user?.id] })
       } else {
-        const result = await ecologyApi.assess(sid, { stale_days: days, monthly_cost_per_gb: cost, annual_kwh_per_gb: energy })
+        const result = await ecologyApi.assess(sid, { stale_days: days, monthly_cost_per_gb: cost, annual_kwh_per_gb: energy, volume_budget_gb: budget })
         if (generation !== getSession().generation) return
         setAssessmentChoice(result.assessment_id)
         setNotice('Экологическая оценка сохранена.')
@@ -180,6 +204,7 @@ export function EcologyPage() {
             <Col xs={24} md={8}><label style={{ display: 'grid', gap: 6 }}>Стоимость, ₽/(ГБ·мес.)<InputNumber aria-label="Коэффициент стоимости" value={cost} min={0} onChange={setCost} disabled={busy} placeholder="Не задан" style={{ width: '100%' }} /></label></Col>
             <Col xs={24} md={8}><label style={{ display: 'grid', gap: 6 }}>Энергия, кВт·ч/(ГБ·год)<InputNumber aria-label="Коэффициент энергии" value={energy} min={0} onChange={setEnergy} disabled={busy} placeholder="Не задан" style={{ width: '100%' }} /></label></Col>
           </Row>
+          <label>Условный бюджет объема для взвешенного индекса, ГБ <InputNumber aria-label="Бюджет объема" min={0.000001} max={1e12} value={budget} onChange={setBudget} disabled={busy} /></label>
           <Typography.Text type="secondary">Коэффициенты вводятся по вашим исходным данным или как явно условный сценарий. Если не заданы, оценка стоимости и энергии не рассчитывается.</Typography.Text>
           <Space wrap>
             {source.source_type === 'filesystem' && <Button disabled={!source.is_active || busy || !valid} onClick={() => void run('scan')}>Сканировать источник</Button>}

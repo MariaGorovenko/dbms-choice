@@ -12,6 +12,7 @@ import pwd
 import re
 import stat
 import time
+import zlib
 from dataclasses import dataclass, field
 from datetime import datetime, timezone, timedelta
 from pathlib import Path, PurePosixPath
@@ -38,11 +39,13 @@ class FileMetadata:
     created_at: datetime | None
     modified_at: datetime | None
     accessed_at: datetime | None
+    compressed_bytes: int | None = None
 
     def snapshot(self):
         return {
             "path": self.path, "asset_type": self.asset_type, "size_bytes": self.size_bytes,
             "content_hash": self.content_hash, "owner_name": self.owner_name,
+            "compressed_bytes": self.compressed_bytes,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "modified_at": self.modified_at.isoformat() if self.modified_at else None,
             "accessed_at": self.accessed_at.isoformat() if self.accessed_at else None,
@@ -142,6 +145,8 @@ def scan_directory(root: Path, source_id: UUID) -> InventoryResult:
                 result.issue(path, "size_limit", incomplete=True)
                 return
             digest = hashlib.sha256()
+            compressor = zlib.compressobj(level=1, wbits=31)  # gzip stream, no file written
+            compressed_bytes = 0
             file_bytes = 0
             while True:
                 if expired():
@@ -158,6 +163,8 @@ def scan_directory(root: Path, source_id: UUID) -> InventoryResult:
                     result.issue(path, "size_limit", incomplete=True)
                     return
                 digest.update(chunk)
+                compressed_bytes += len(compressor.compress(chunk))
+            compressed_bytes += len(compressor.flush())
             after = os.fstat(stream.fileno())
             final = os.stat(name, dir_fd=fd, follow_symlinks=False)
             identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns, s.st_nlink)
@@ -174,7 +181,7 @@ def scan_directory(root: Path, source_id: UUID) -> InventoryResult:
                 owner = None
             result.files.append(FileMetadata(path, classify(name), before.st_size, digest.hexdigest(), owner,
                                              _date(getattr(before, "st_birthtime", None)),
-                                             _date(before.st_mtime), access_time))
+                                             _date(before.st_mtime), access_time, compressed_bytes))
 
     def visit(fd, prefix, device, depth):
         with os.scandir(fd) as entries:

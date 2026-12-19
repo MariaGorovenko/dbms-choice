@@ -57,6 +57,7 @@ class AssessIn(BaseModel):
     stale_days: int = Field(default=365, ge=1, le=36500)
     monthly_cost_per_gb: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     annual_kwh_per_gb: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    volume_budget_gb: float | None = Field(default=1, gt=0, le=10**12, allow_inf_nan=False)
 
 
 def _source(db: Session, source_id: UUID, user: User) -> DataSource:
@@ -224,7 +225,7 @@ def create_assessment(source_id: UUID, data: AssessIn, db: DB, user: Actor):
     try:
         return assess_source(db, source_id, stale_days=data.stale_days,
                              monthly_cost_per_gb=data.monthly_cost_per_gb,
-                             annual_kwh_per_gb=data.annual_kwh_per_gb, initiated_by=user.id)
+                             annual_kwh_per_gb=data.annual_kwh_per_gb, volume_budget_gb=data.volume_budget_gb, initiated_by=user.id)
     except AssessmentRangeError:
         db.rollback()
         raise HTTPException(422, "Assessment values exceed supported storage range") from None

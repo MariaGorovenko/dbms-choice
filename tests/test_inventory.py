@@ -155,7 +155,8 @@ def test_filesystem_assessment_retains_same_duplicate_and_stores_real_asset_ids(
                                 accessed_at_source=None, **metadata)
     db = MagicMock()
     db.get.return_value = SimpleNamespace(source_type="filesystem", connection_config={"mode": "filesystem"})
-    db.scalars.return_value.all.return_value = [keep, candidate]
+    db.scalars.return_value.all.side_effect = [[keep, candidate], []]
+    db.scalar.return_value = None
     added = []
     def add(obj):
         if obj.id is None:

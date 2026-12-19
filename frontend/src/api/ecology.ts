@@ -8,7 +8,7 @@ export type Overview = {
   categories: Category[]; registry_statuses: { status: string; assets_found: number; size_bytes: number }[]
   users: { total: number; by_role: Record<string, number> } | null
 }
-export type AssessmentParams = { stale_days: number; monthly_cost_per_gb: number | null; annual_kwh_per_gb: number | null }
+export type AssessmentParams = { stale_days: number; monthly_cost_per_gb: number | null; annual_kwh_per_gb: number | null; volume_budget_gb?: number | null }
 export type HistoryItem = {
   id: string; scan_id: string; created_at: string; assets_found: number; total_size_bytes: number
   duplicate_size_bytes: number; stale_size_bytes: number; potential_optimization_bytes: number | null
@@ -18,6 +18,14 @@ export type Assessment = Omit<HistoryItem, 'potential_optimization_bytes' | 'sta
   source_id: string; estimated_cost: number | null; estimated_energy_kwh: number | null; categories: Category[] | null
   effect: { remaining_bytes: number; potential_monthly_savings: number | null; potential_annual_energy_savings_kwh: number | null } | null
   calculation_details: {
+    extended_metrics?: {
+      score: number | null; budget_gb: number | null; components: Record<string, number | null>;
+      backup_share: number | null; older_version_share: number | null; compression_ratio: number | null;
+      compression_coverage: number | null; mean_age_days: number | null; max_age_days: number | null;
+      stale_share_of_known: number | null; expired_share_of_covered: number | null;
+      missing_metadata_share: number | null; invalid_metadata_share: number | null; inconsistent_date_share: number | null;
+      known_age_objects: number; known_freshness_objects: number; retention_covered_objects: number
+    }
     methodology?: { version: string; stale_days: number; gb_definition: number }
     potential_optimization_bytes?: number; unknown_age_assets?: number
     monthly_cost_per_gb?: number | null; annual_kwh_per_gb?: number | null
